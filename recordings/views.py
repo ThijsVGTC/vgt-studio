@@ -26,6 +26,7 @@ from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotAllo
 from django.views.decorators.csrf import csrf_exempt
 from django.templatetags.static import static
 from .services.signbank_video_archive import replace_signbank_video
+from .permissions import can_edit_signbank
 
 # Create your views here.
 logger = logging.getLogger(__name__)
@@ -1252,7 +1253,7 @@ def signbank_update_woordenboek(request, signbank_id):
 
 @login_required
 def signbank_delete_translation(request, signbank_id, translation_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1317,7 +1318,7 @@ def signbank_delete_translation(request, signbank_id, translation_id):
 
 @login_required
 def signbank_add_translation(request, signbank_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1389,7 +1390,7 @@ def signbank_add_translation(request, signbank_id):
 
 @login_required
 def signbank_delete_source(request, signbank_id, source_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1451,7 +1452,7 @@ def signbank_delete_source(request, signbank_id, source_id):
 
 @login_required
 def signbank_update_source(request, signbank_id, source_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1523,7 +1524,7 @@ def signbank_update_source(request, signbank_id, source_id):
 
 @login_required
 def signbank_add_source(request, signbank_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1595,7 +1596,7 @@ def signbank_add_source(request, signbank_id):
 
 @login_required
 def signbank_add_opmerking(request, signbank_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1663,7 +1664,7 @@ def signbank_add_opmerking(request, signbank_id):
 
 @login_required
 def signbank_update_opmerking(request, signbank_id, opmerking_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1735,7 +1736,7 @@ def signbank_update_opmerking(request, signbank_id, opmerking_id):
 
 @login_required
 def signbank_delete_opmerking(request, signbank_id, opmerking_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -1797,7 +1798,7 @@ def signbank_delete_opmerking(request, signbank_id, opmerking_id):
 
 @login_required
 def signbank_update_categories(request, signbank_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(request, "Je hebt geen toestemming om Signbankgegevens te wijzigen.")
         return signbank_edit_response(request, signbank_id)
 
@@ -1844,7 +1845,7 @@ def signbank_update_categories(request, signbank_id):
 
 @login_required
 def signbank_update_variants(request, signbank_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(request, "Je hebt geen toestemming om Signbankgegevens te wijzigen.")
         return signbank_edit_response(request, signbank_id)
 
@@ -1892,7 +1893,7 @@ def signbank_update_variants(request, signbank_id):
 @login_required
 def signbank_update_labels(request, signbank_id):
 
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         return HttpResponseForbidden(
             "Je hebt geen toestemming om labels te wijzigen."
         )
@@ -1957,7 +1958,7 @@ def signbank_update_labels(request, signbank_id):
 
 @login_required
 def signbank_update_translation(request, signbank_id, translation_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         messages.error(
             request,
             "Je hebt geen toestemming om Signbankgegevens te wijzigen.",
@@ -2253,8 +2254,8 @@ def signbank_detail(request, signbank_id):
             "videoUrl": entry.video_url,
             "inDictionary": "1" if entry.in_woordenboek else "0",
             "csrfToken": get_token(request),
-            "canEditLabels": request.user.is_staff,
-            "canEditEtymology": request.user.is_staff,
+            "canEditLabels": can_edit_signbank(request.user),
+            "canEditEtymology": can_edit_signbank(request.user),
             "etymologyVideoItems": etymology_items("video"),
             "etymologyTextItems": etymology_items("tekst"),
             "canDeleteEntry": request.user.is_staff,
@@ -4420,7 +4421,7 @@ def signbank_create(request):
             },
         )
 
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         return JsonResponse(
             {
                 "ok": False,

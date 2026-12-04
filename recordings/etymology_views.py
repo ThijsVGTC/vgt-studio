@@ -17,11 +17,8 @@ from django.views.decorators.http import require_GET, require_POST
 from .models import SignbankEntry
 from .signbank_deletion import get_signbank_identity
 from .services.signbank_service import SignbankService
-from .services.signbank_etymology import (
-    save_etymology_note,
-    delete_etymology_note,
-)
-
+from .services.signbank_etymology import (save_etymology_note,delete_etymology_note,)
+from .permissions import can_edit_signbank
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +77,7 @@ def change_etymology(
     note_id=None,
     deleting=False,
 ):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         return reply(
             False,
             "Alleen staff-gebruikers mogen etymologie wijzigen.",

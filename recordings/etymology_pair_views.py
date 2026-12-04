@@ -19,6 +19,7 @@ from .services.signbank_etymology_pairs import (
     delete_etymology_pair,
 )
 from .services.video_processing import prepare_signbank_video
+from .permissions import can_edit_signbank
 
 
 logger = logging.getLogger(__name__)
@@ -35,7 +36,7 @@ def etymology_pairs(request, signbank_id):
     return JsonResponse({
         "success": True,
         "pairs": get_etymology_pairs(signbank_id),
-        "canEdit": request.user.is_staff,
+        "canEdit": can_edit_signbank(request.user),
         "csrfToken": get_token(request),
         "saveUrl": reverse(
             "signbank_save_etymology_pair",
@@ -54,7 +55,7 @@ def etymology_pairs(request, signbank_id):
 @require_POST
 @csrf_protect
 def save_etymology_pair_view(request, signbank_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         return JsonResponse(
             {
                 "success": False,
@@ -190,7 +191,7 @@ def save_etymology_pair_view(request, signbank_id):
 @require_POST
 @csrf_protect
 def delete_etymology_pair_view(request, signbank_id):
-    if not request.user.is_staff:
+    if not can_edit_signbank(request.user):
         return JsonResponse({
             "success": False,
             "error": "Alleen staff-gebruikers mogen etymologie verwijderen.",

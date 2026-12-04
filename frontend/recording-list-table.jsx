@@ -52,6 +52,7 @@ export function RecordingListTable({
   loading = false,
 }) {
   const theme = useTheme();
+  
 
   const compact = useMediaQuery(
   theme.breakpoints.down("sm")
