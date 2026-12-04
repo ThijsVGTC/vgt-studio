@@ -308,7 +308,12 @@ def insert_signbank_entry(conn, data, signbank_user_id):
 
     return signbank_id
 
-def create_signbank_entry(data, signbank_user_id, prepared_video_path):
+def create_signbank_entry(
+    data,
+    signbank_user_id,
+    prepared_video_path,
+    prepared_etymology_path=None,
+):
     """
     Bewaar de nieuwe entry en de voorbereide MP4 samen.
 
@@ -322,6 +327,10 @@ def create_signbank_entry(data, signbank_user_id, prepared_video_path):
 
     from pathlib import Path
     from .signbank_service import SignbankService
+    from .etymology_video_storage import (
+        store_etymology_video,
+        discard_unused_etymology_video,
+    )
 
     logger = logging.getLogger(__name__)
     service = SignbankService()
@@ -340,6 +349,13 @@ def create_signbank_entry(data, signbank_user_id, prepared_video_path):
     target_path = None
     temporary_path = None
     video_published = False
+    etymology_stored = None
+
+    if prepared_etymology_path is not None and data.get("etymology"):
+        raise ValueError(
+            "Gebruik een etymologielink of een opname, "
+            "niet beide tegelijk."
+        )
 
     try:
         with service.write_connection() as conn:
@@ -351,6 +367,22 @@ def create_signbank_entry(data, signbank_user_id, prepared_video_path):
                 data,
                 signbank_user_id,
             )
+
+            if prepared_etymology_path is not None:
+                etymology_stored = store_etymology_video(
+                    prepared_video_path=prepared_etymology_path,
+                    signbank_id=signbank_id,
+                    gloss=data["gloss"],
+                    pair_number=0,
+                )
+
+                _insert(conn, "dictionary_definition", {
+                    "gloss_id": signbank_id,
+                    "role": "ety",
+                    "text": etymology_stored["url"],
+                    "count": 0,
+                    "published": 0,
+                })
 
             target_path = service.get_video_path(
                 data["gloss"],
@@ -395,6 +427,22 @@ def create_signbank_entry(data, signbank_user_id, prepared_video_path):
         return signbank_id
 
     except Exception as exc:
+        if etymology_stored is not None:
+            try:
+                discard_unused_etymology_video(etymology_stored)
+            except Exception as cleanup_error:
+                logger.exception(
+                    "Etymologieopname opruimen kon niet "
+                    "worden bevestigd voor Signbank ID %s",
+                    signbank_id,
+                )
+
+                raise RuntimeError(
+                    "De opslaguitkomst kon niet volledig worden "
+                    "gecontroleerd. Controleer Signbank ID "
+                    f"{signbank_id} voordat je opnieuw opslaat."
+                ) from cleanup_error
+
         if video_published:
             # Controleer de database voordat we een video verwijderen.
             # Ook bij een fout rond de commit kan de entry namelijk

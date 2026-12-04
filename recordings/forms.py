@@ -122,6 +122,12 @@ class NewSignbankEntryForm(forms.Form):
         required=False,
     )
 
+    etymology_video = forms.FileField(
+        label="Etymologieopname",
+        required=False,
+        allow_empty_file=False,
+    )
+
     etymology_text = forms.CharField(
         label="Etymologietekst",
         widget=forms.Textarea,
@@ -244,3 +250,25 @@ class NewSignbankEntryForm(forms.Form):
             )
 
         return categories
+    
+    def clean_etymology_video(self):
+        video = self.cleaned_data.get("etymology_video")
+
+        if video and video.size > 250 * 1024 * 1024:
+            raise forms.ValidationError(
+                "De etymologieopname mag maximaal 250 MB groot zijn."
+            )
+
+        return video
+
+    def clean(self):
+        data = super().clean()
+
+        if data.get("etymology") and data.get("etymology_video"):
+            self.add_error(
+                "etymology",
+                "Gebruik een videolink of een webcamopname, "
+                "niet beide tegelijk.",
+            )
+
+        return data

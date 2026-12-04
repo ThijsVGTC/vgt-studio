@@ -4377,7 +4377,7 @@ def signbank_cron_sync(request):
 @login_required
 def signbank_create(request):
     from django.http import JsonResponse
-
+    from contextlib import ExitStack
     from .forms import NewSignbankEntryForm
     from .models import SignbankUser
     from .services.signbank_service import SignbankService
@@ -4479,13 +4479,28 @@ def signbank_create(request):
     warnings = []
 
     try:
-        with prepare_signbank_video(
-            form.cleaned_data["video"]
-        ) as video_path:
+        with ExitStack() as stack:
+            video_path = stack.enter_context(
+                prepare_signbank_video(
+                    form.cleaned_data["video"]
+                )
+            )
+
+            etymology_path = None
+            etymology_upload = form.cleaned_data.get(
+                "etymology_video"
+            )
+
+            if etymology_upload is not None:
+                etymology_path = stack.enter_context(
+                    prepare_signbank_video(etymology_upload)
+                )
+
             signbank_id = create_signbank_entry(
                 data=form.cleaned_data,
                 signbank_user_id=signbank_user.signbank_id,
                 prepared_video_path=video_path,
+                prepared_etymology_path=etymology_path,
             )
 
     except Exception as exc:

@@ -5,6 +5,7 @@ import {
     TextField, Typography,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import { EtymologyCamera } from "./etymology-camera.jsx";
 
 const cameraConstraints = {
     audio: false,
@@ -30,6 +31,7 @@ const listFields = [
 ];
 
 const fieldLabels = {
+    etymology_video: "Etymologieopname",
     gloss: "GLOSS",
     video: "Video",
     in_woordenboek: "In woordenboek",
@@ -67,6 +69,9 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
     const [retryBlocked, setRetryBlocked] = useState(false);
     const [saved, setSaved] = useState(null);
     const [confirmClose, setConfirmClose] = useState(false);
+    const [etymologyFile, setEtymologyFile] = useState(null);
+    const [etymologyPreview, setEtymologyPreview] = useState("");
+    const [etymologyCameraOpen, setEtymologyCameraOpen] = useState(false);
 
     const live = useRef(null);
     const upload = useRef(null);
@@ -240,6 +245,24 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
         }
     }, [saved]);
 
+    useEffect(() => {
+        if (!etymologyFile) {
+            setEtymologyPreview("");
+            return;
+        }
+
+        const url = URL.createObjectURL(etymologyFile);
+        setEtymologyPreview(url);
+
+        return () => URL.revokeObjectURL(url);
+    }, [etymologyFile]);
+
+    useEffect(() => {
+        if (step !== "details") {
+            setEtymologyCameraOpen(false);
+        }
+    }, [step]);
+
     function openCamera(recordImmediately = false) {
         automaticStart.current = recordImmediately;
         setCanPlay(false);
@@ -276,6 +299,10 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
 
     async function save(event) {
         event.preventDefault();
+        if (etymologyCameraOpen) {
+            setError("Stop of annuleer eerst de etymologieopname.");
+            return;
+        }
         if (submitInProgress.current || retryBlocked || saved || !file || !canPlay) return;
 
         if (!values.translations?.length || !values.categories?.length) {
@@ -301,7 +328,14 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
                 payload.set(name, value);
             }
         }
-
+        if (etymologyFile) {
+            payload.set("etymology", "");
+            payload.set(
+                "etymology_video",
+                etymologyFile,
+                etymologyFile.name
+            );
+        }
         submitInProgress.current = true;
         setSaving(true);
         setError("");
@@ -551,18 +585,112 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
                                     <Box sx={{ gridColumn: "1 / -1" }}>
                                         {multiField("comments", "Opmerkingen Signbank")}
                                     </Box>
-                                    <TextField
-                                        type="url"
-                                        size="small"
-                                        label="Etymologievideo"
-                                        placeholder="https://vimeo.com/…"
-                                        helperText="Link naar de etymologievideo."
-                                        value={values.etymology ?? ""}
-                                        sx={{ gridColumn: "1 / -1" }}
-                                        onChange={(event) =>
-                                            setField("etymology", event.target.value)
-                                        }
-                                    />
+                                    <Stack spacing={1.5} sx={{ gridColumn: "1 / -1" }}>
+                                        <Typography component="h3" variant="subtitle1">
+                                            Etymologievideo
+                                        </Typography>
+
+                                        {!etymologyFile && (
+                                            <TextField
+                                                type="url"
+                                                size="small"
+                                                label="Link naar etymologievideo"
+                                                placeholder="https://vimeo.com/…"
+                                                helperText="Vul een link in of maak hieronder een webcamopname."
+                                                value={values.etymology ?? ""}
+                                                disabled={saving || etymologyCameraOpen}
+                                                onChange={(event) =>
+                                                    setField("etymology", event.target.value)
+                                                }
+                                            />
+                                        )}
+
+                                        {etymologyCameraOpen && (
+                                            <EtymologyCamera
+                                                disabled={saving}
+                                                onRecorded={(recordedFile) => {
+                                                    setEtymologyCameraOpen(false);
+
+                                                    if (
+                                                        !recordedFile.size ||
+                                                        recordedFile.size > 250 * 1024 * 1024
+                                                    ) {
+                                                        setError(
+                                                            "De etymologieopname is leeg of groter dan " +
+                                                            "250 MB. Maak een nieuwe opname."
+                                                        );
+                                                        return;
+                                                    }
+
+                                                    setField("etymology", "");
+                                                    setEtymologyFile(recordedFile);
+                                                    setError("");
+                                                }}
+                                                onCancel={() => setEtymologyCameraOpen(false)}
+                                            />
+                                        )}
+
+                                        {!etymologyCameraOpen && !etymologyFile && (
+                                            <Button
+                                                type="button"
+                                                variant="outlined"
+                                                disabled={saving}
+                                                onClick={() => {
+                                                    setError("");
+                                                    setEtymologyCameraOpen(true);
+                                                }}
+                                                sx={{ alignSelf: "flex-start", textTransform: "none" }}
+                                            >
+                                                Etymologie opnemen met webcam
+                                            </Button>
+                                        )}
+
+                                        {etymologyFile && (
+                                            <>
+                                                <Typography variant="body2">
+                                                    Opgenomen etymologievideo
+                                                </Typography>
+
+                                                {etymologyPreview && (
+                                                    <Box
+                                                        component="video"
+                                                        src={etymologyPreview}
+                                                        controls
+                                                        playsInline
+                                                        sx={{
+                                                            width: "100%",
+                                                            maxHeight: 360,
+                                                            bgcolor: "#000",
+                                                            borderRadius: 2,
+                                                        }}
+                                                    />
+                                                )}
+
+                                                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+                                                    <Button
+                                                        type="button"
+                                                        variant="outlined"
+                                                        disabled={saving}
+                                                        onClick={() => {
+                                                            setEtymologyFile(null);
+                                                            setError("");
+                                                            setEtymologyCameraOpen(true);
+                                                        }}
+                                                    >
+                                                        Opnieuw opnemen
+                                                    </Button>
+
+                                                    <Button
+                                                        type="button"
+                                                        disabled={saving}
+                                                        onClick={() => setEtymologyFile(null)}
+                                                    >
+                                                        Opname verwijderen
+                                                    </Button>
+                                                </Stack>
+                                            </>
+                                        )}
+                                    </Stack>
 
                                     <TextField
                                         multiline
@@ -627,7 +755,7 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
                                 </Button>
                                 <Button type="submit" form="react-signbank-create-form"
                                         variant="contained" disableElevation sx={coral}
-                                        disabled={saving || retryBlocked}>
+                                        disabled={saving || retryBlocked || etymologyCameraOpen}>
                                     {saving ? "Bezig met opslaan…" : "Gebaar en video opslaan"}
                                 </Button>
                             </>

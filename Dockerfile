@@ -33,4 +33,4 @@ RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["gunicorn", "studio.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "120", "--worker-tmp-dir", "/tmp", "--control-socket", "/tmp/vgt-studio-gunicorn"]
+CMD ["gunicorn", "studio.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "300", "--worker-tmp-dir", "/tmp", "--control-socket", "/tmp/vgt-studio-gunicorn"]
