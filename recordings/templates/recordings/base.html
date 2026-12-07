@@ -102,7 +102,8 @@
          data-username="{{ user.username }}"
          data-view="{{ request.resolver_match.view_name }}"
          data-notifications-url="{% url 'notification_list' %}"
-         data-etymology-recordings="{% url 'etymology_recording_list' %}">
+         data-etymology-recordings="{% url 'etymology_recording_list' %}"
+         data-etymology-bulk-upload="{% url 'etymology_bulk_upload' %}">
     </div>
 
     <form id="studio-react-logout" method="post"

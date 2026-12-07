@@ -1,0 +1,334 @@
+import logging
+import re
+from pathlib import PurePosixPath
+from uuid import uuid4
+
+from django.contrib.auth.decorators import login_required
+from django.core.files import File
+from django.db import IntegrityError, transaction
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_GET, require_POST
+
+from .etymology_recording_upload_forms import (
+    EtymologyRecordingUploadForm,
+)
+from .models import (
+    EtymologyPairWorkflow,
+    EtymologyRecording,
+    EtymologyVideoAttempt,
+    SignbankEntry,
+)
+from .permissions import can_edit_signbank
+from .services.signbank_etymology_pairs import get_etymology_pairs
+from .services.video_processing import prepare_signbank_video
+
+
+logger = logging.getLogger(__name__)
+
+FILENAME_PATTERN = re.compile(
+    r"(?P<gloss>.+)-ety-(?P<pair_number>[0-9]+)\.mp4",
+    re.IGNORECASE,
+)
+
+
+class BulkUploadConflict(ValueError):
+    pass
+
+
+def upload_error(message, status=400, *, unknown=False):
+    return JsonResponse(
+        {
+            "success": False,
+            "outcomeUnknown": unknown,
+            "error": message,
+        },
+        status=status,
+    )
+
+
+@login_required
+@require_GET
+def etymology_bulk_upload_page(request):
+    return render(
+        request,
+        "recordings/etymology_bulk_upload.html",
+    )
+
+
+@login_required
+@require_GET
+def etymology_bulk_upload_config(request):
+    return JsonResponse({
+        "canUpload": can_edit_signbank(request.user),
+        "csrfToken": get_token(request),
+        "maxUploadBytes": 250 * 1024 * 1024,
+        "urls": {
+            "submit": reverse("etymology_bulk_upload_file"),
+            "recordingList": reverse("etymology_recording_list"),
+        },
+    })
+
+
+@login_required
+@require_POST
+@csrf_protect
+def etymology_bulk_upload_file(request):
+    if not can_edit_signbank(request.user):
+        return upload_error(
+            "Je mag geen etymologievideo’s uploaden.",
+            403,
+        )
+
+    uploaded = request.FILES.get("video")
+
+    if uploaded is None:
+        return upload_error("Kies een videobestand.")
+
+    filename = PurePosixPath(
+        uploaded.name.replace("\\", "/")
+    ).name.strip()
+
+    match = FILENAME_PATTERN.fullmatch(filename)
+
+    if not match:
+        return upload_error(
+            "Gebruik GLOSS-ety-PAARNUMMER.mp4, "
+            "bijvoorbeeld AA-GENT-A-ety-2.mp4."
+        )
+
+    gloss = match.group("gloss").strip()
+    raw_pair_number = match.group("pair_number")
+
+    if (
+        not gloss
+        or len(gloss) > 255
+        or len(raw_pair_number) > 10
+    ):
+        return upload_error("De bestandsnaam is ongeldig.")
+
+    pair_number = int(raw_pair_number)
+
+    if pair_number > 2147483647:
+        return upload_error("Het paarnummer is ongeldig.")
+
+    entries = list(
+        SignbankEntry.objects.filter(
+            gloss__iexact=gloss,
+        )[:2]
+    )
+
+    if len(entries) != 1:
+        return upload_error(
+            "De gloss is niet gevonden of komt meerdere keren voor. "
+            "Het bestand is niet gekoppeld.",
+            409,
+        )
+
+    entry = entries[0]
+
+    candidates = list(
+        EtymologyRecording.objects
+        .select_related("workflow")
+        .filter(
+            workflow__signbank_entry=entry,
+            workflow__pair_number=pair_number,
+            status=EtymologyRecording.Status.CAPTURED,
+        )[:2]
+    )
+
+    if len(candidates) != 1:
+        return upload_error(
+            "Er moet precies één opname voor dit paar "
+            "op bulk-upload wachten. Controleer de opnamelijst.",
+            409,
+        )
+
+    item = candidates[0]
+
+    if not item.capture_approved_at or not item.capture_pair_revision:
+        return upload_error(
+            "De handmatige opnamegoedkeuring ontbreekt. "
+            "Controleer de opnameopdracht.",
+            409,
+        )
+
+    form = EtymologyRecordingUploadForm(
+        {
+            "source_type": "upload",
+            "expected_revision": item.capture_pair_revision,
+            "expected_updated_at": item.updated_at.isoformat(),
+        },
+        {"video": uploaded},
+    )
+
+    if not form.is_valid():
+        return upload_error(
+            " ".join(
+                str(message)
+                for messages in form.errors.values()
+                for message in messages
+            )
+        )
+
+    stored_name = None
+    committed = False
+    storage = EtymologyVideoAttempt._meta.get_field("video").storage
+
+    try:
+        pair = next(
+            (
+                pair
+                for pair in get_etymology_pairs(entry.signbank_id)
+                if pair["pairNumber"] == pair_number
+            ),
+            None,
+        )
+
+        if pair is None or pair["ambiguous"]:
+            raise BulkUploadConflict(
+                "Het etymologiepaar ontbreekt of de koppeling "
+                "moet worden nagekeken."
+            )
+
+        if pair["revision"] != item.capture_pair_revision:
+            raise BulkUploadConflict(
+                "Het etymologiepaar is sinds de opname gewijzigd. "
+                "Controleer het paar voordat je de video koppelt."
+            )
+
+        with prepare_signbank_video(uploaded) as prepared:
+            with transaction.atomic():
+                current = (
+                    EtymologyRecording.objects
+                    .select_for_update()
+                    .select_related("workflow__signbank_entry")
+                    .get(pk=item.pk)
+                )
+
+                if (
+                    current.status != "CAPTURED"
+                    or current.updated_at != item.updated_at
+                    or current.workflow_id != item.workflow_id
+                    or current.capture_pair_revision
+                        != item.capture_pair_revision
+                    or current.workflow.pair_number != pair_number
+                    or current.workflow.signbank_entry.signbank_id
+                        != entry.signbank_id
+                    or current.workflow.signbank_entry.gloss.casefold()
+                        != gloss.casefold()
+                ):
+                    raise BulkUploadConflict(
+                        "De opname is inmiddels gewijzigd. "
+                        "Controleer de opnamelijst."
+                    )
+
+                if EtymologyVideoAttempt.objects.filter(
+                    recording=current,
+                    review_status__in=[
+                        "PENDING", "PROCESSING", "CHECK_REQUIRED",
+                    ],
+                ).exists():
+                    raise BulkUploadConflict(
+                        "Er staat al een video voor deze opname "
+                        "op controle. Het bestand is niet vervangen."
+                    )
+
+                now = timezone.now()
+
+                claimed = EtymologyRecording.objects.filter(
+                    pk=current.pk,
+                    status="CAPTURED",
+                    updated_at=item.updated_at,
+                ).update(
+                    status=EtymologyRecording.Status.REVIEW,
+                    updated_at=now,
+                )
+
+                if not claimed:
+                    raise BulkUploadConflict(
+                        "Deze opname is ondertussen verwerkt. "
+                        "Controleer de opnamelijst."
+                    )
+
+                attempt = EtymologyVideoAttempt(
+                    recording=current,
+                    source_type=EtymologyVideoAttempt.SourceType.UPLOAD,
+                    target_signbank_id=entry.signbank_id,
+                    target_pair_number=pair_number,
+                    expected_pair_revision=item.capture_pair_revision,
+                    uploaded_by=request.user,
+                )
+
+                with prepared.open("rb") as source:
+                    attempt.video.save(
+                        f"{uuid4().hex}.mp4",
+                        File(source),
+                        save=False,
+                    )
+
+                stored_name = attempt.video.name
+                attempt.save()
+
+                EtymologyPairWorkflow.objects.filter(
+                    pk=current.workflow_id,
+                ).update(
+                    status=EtymologyPairWorkflow.Status.QUEUED,
+                    updated_at=now,
+                )
+
+            committed = True
+
+    except BulkUploadConflict as exc:
+        return upload_error(str(exc), 409)
+
+    except ValueError as exc:
+        return upload_error(str(exc))
+
+    except IntegrityError:
+        return upload_error(
+            "De video kon niet worden gekoppeld. "
+            "Controleer of er al een video op controle staat.",
+            409,
+        )
+
+    except Exception:
+        logger.exception(
+            "Bulk-upload etymologievideo niet bevestigd: %s",
+            filename,
+        )
+        return upload_error(
+            "Geen opslagbevestiging ontvangen. Controleer "
+            "de opnamelijst voordat je dit bestand opnieuw uploadt.",
+            500,
+            unknown=True,
+        )
+
+    finally:
+        if stored_name and not committed:
+            try:
+                referenced = EtymologyVideoAttempt.objects.filter(
+                    video=stored_name,
+                ).exists()
+
+                if not referenced:
+                    storage.delete(stored_name)
+
+            except Exception:
+                logger.exception(
+                    "Opruimen niet-gekoppelde upload mislukt: %s",
+                    stored_name,
+                )
+
+    return JsonResponse({
+        "success": True,
+        "filename": filename,
+        "recordingId": item.pk,
+        "gloss": entry.gloss,
+        "pairNumber": pair_number,
+        "message": "Video gekoppeld en klaargezet voor videocontrole.",
+    })

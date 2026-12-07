@@ -14,8 +14,8 @@ from .etymology_recording_list_views import (etymology_recording_list,etymology_
 from .etymology_recording_upload_views import (submit_etymology_recording_video,)
 from .etymology_recording_screen_views import (etymology_recording_screen, etymology_recording_screen_data,)
 from .etymology_series_views import (start_etymology_series,etymology_series_report,etymology_series_report_data,etymology_series_resume,etymology_series_restart,etymology_series_stop,)
-from .etymology_capture_views import (approve_etymology_capture,skip_etymology_capture,
-)
+from .etymology_capture_views import (approve_etymology_capture,skip_etymology_capture,)
+from .etymology_bulk_upload_views import (etymology_bulk_upload_config,etymology_bulk_upload_page,etymology_bulk_upload_file)
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -85,6 +85,9 @@ urlpatterns = [
     path("opname/<int:signbank_id>/overslaan-video/",views.skip_recording_existing_video,name="skip_recording_existing_video",),
     path("opname/<int:signbank_id>/opmerkingen/",views.update_remarks,name="update_remarks",),
     path("opname/<int:signbank_id>/video-bron/",views.update_video_source,name="update_video_source",),
+    path("opnames/etymologie/bulk-upload/",etymology_bulk_upload_page,name="etymology_bulk_upload",),
+    path("opnames/etymologie/bulk-upload/config/",etymology_bulk_upload_config,name="etymology_bulk_upload_config",),
+    path("opnames/etymologie/bulk-upload/bestand/",etymology_bulk_upload_file,name="etymology_bulk_upload_file",),
     path("opnamereeks/vorige/",views.go_to_previous_recording_item,name="previous_recording_item",),
     path("opnamereeks/voltooid/",views.recording_series_complete,name="recording_series_complete",),
     path("opnamereeks/stop/",views.stop_opnamereeks,name="stop_opnamereeks"),

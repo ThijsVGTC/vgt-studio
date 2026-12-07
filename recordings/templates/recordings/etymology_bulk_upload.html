@@ -1,0 +1,10 @@
+{% extends "recordings/base.html" %}
+
+{% block title %}Bulk-upload Etymologie | VGT Studio{% endblock %}
+
+{% block content %}
+<div
+    id="etymology-bulk-upload-react"
+    data-api-url="{% url 'etymology_bulk_upload_config' %}"
+></div>
+{% endblock %}

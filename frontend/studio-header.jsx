@@ -20,6 +20,7 @@ import { StudioNotifications } from "./studio-notifications.jsx";
 import { EtymologyRecordingList } from "./etymology-recording-list.jsx";
 import { EtymologyRecordingScreen,} from "./etymology-recording-screen.jsx";
 import { EtymologySeriesReport } from "./etymology-series-report.jsx";
+import { EtymologyBulkUpload } from "./etymology-bulk-upload.jsx";
 
 const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
@@ -136,9 +137,8 @@ function StudioHeader() {
     const etymologyRecordings = document.getElementById("etymology-recordings-react-list");
     const etymologyList = document.getElementById("etymology-react-list");
     const etymologyRecordingScreen = document.getElementById("etymology-recording-react-screen");
-        const etymologySeriesReport = document.getElementById(
-        "etymology-series-react-report"
-    );
+    const etymologySeriesReport = document.getElementById("etymology-series-react-report");
+    const etymologyBulkUpload = document.getElementById("etymology-bulk-upload-react");
 
     return (
         <ThemeProvider theme={theme}>
@@ -185,6 +185,7 @@ function StudioHeader() {
                                         items={[
                                     ["Opnames", links.recordings, view === "recording_list"],
                                     ["Etymologie", links.etymologyRecordings, view === "etymology_recording_list"],
+                                    ["Bulk-upload etymologie", links.etymologyBulkUpload, view === "etymology_bulk_upload"],
                                     ["Opnamereeksen", links.series, view === "recording_series_list"],
                                     ["Videocontrole", links.review, view === "video_review_overview"],
                                     ["Signbank Export", links.export, view === "signbank_export_preview"],
@@ -318,6 +319,13 @@ function StudioHeader() {
                     dataUrl={etymologySeriesReport.dataset.apiUrl}
                 />,
                 etymologySeriesReport
+            )}
+
+            {etymologyBulkUpload && createPortal(
+                <EtymologyBulkUpload
+                    dataUrl={etymologyBulkUpload.dataset.apiUrl}
+                />,
+                etymologyBulkUpload
             )}
 
             {recordingList && createPortal(
