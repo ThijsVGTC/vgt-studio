@@ -121,7 +121,7 @@ def add_etymology_recordings(request):
 
             _, created = (
                 EtymologyRecording.objects
-                .filter(status__in=["UNPLANNED", "PLANNED", "REVIEW"])
+                .filter(status__in=["UNPLANNED", "PLANNED", "CAPTURED", "REVIEW"])
                 .get_or_create(
                     workflow=workflow,
                     defaults={
@@ -220,7 +220,7 @@ def update_etymology_recording_plan(request, recording_id):
         updated = EtymologyRecording.objects.filter(
             pk=item.pk,
             updated_at=expected,
-            status__in=["UNPLANNED", "PLANNED"],
+            status__in=["UNPLANNED", "PLANNED", "CAPTURED", "REVIEW"],
         ).update(
             recording_by=name,
             recording_date=planned_date,

@@ -616,6 +616,7 @@ class EtymologyRecording(models.Model):
     class Status(models.TextChoices):
         UNPLANNED = "UNPLANNED", "Ongepland"
         PLANNED = "PLANNED", "Gepland"
+        CAPTURED = "CAPTURED", "Opname gemaakt / wacht op upload"
         REVIEW = "REVIEW", "Wacht op videocontrole"
         COMPLETED = "COMPLETED", "Voltooid"
 
@@ -651,6 +652,17 @@ class EtymologyRecording(models.Model):
         blank=True,
     )
 
+    capture_approved_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    capture_pair_revision = models.CharField(
+        max_length=64,
+        blank=True,
+        help_text="Versie van het etymologiepaar bij de opname.",
+    )
+
     completed_at = models.DateTimeField(
         null=True,
         blank=True,
@@ -670,7 +682,12 @@ class EtymologyRecording(models.Model):
             models.UniqueConstraint(
                 fields=["workflow"],
                 condition=models.Q(
-                    status__in=["UNPLANNED", "PLANNED", "REVIEW"],
+                    status__in=[
+                        "UNPLANNED",
+                        "PLANNED",
+                        "CAPTURED",
+                        "REVIEW",
+                    ],
                 ),
                 name="unique_active_etymology_recording",
             ),

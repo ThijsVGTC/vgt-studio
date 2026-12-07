@@ -91,7 +91,7 @@ def etymology_update_status(request, signbank_id, pair_number):
 
         if workflow and EtymologyRecording.objects.filter(
             workflow=workflow,
-            status__in=["UNPLANNED", "PLANNED", "REVIEW"],
+            status__in=["UNPLANNED", "PLANNED", "CAPTURED", "REVIEW"],
         ).exists():
             return JsonResponse(
                 {
