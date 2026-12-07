@@ -88,6 +88,10 @@ def etymology_recording_data(request):
                 "etymology_recording_update_plan",
                 kwargs={"recording_id": item.pk},
             ),
+            "recordingUrl": reverse(
+                "etymology_recording_screen",
+                kwargs={"recording_id": item.pk},
+            ),
             "id": item.pk,
             "signbankId": entry.signbank_id,
             "gloss": entry.gloss,

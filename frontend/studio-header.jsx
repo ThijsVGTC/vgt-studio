@@ -18,6 +18,7 @@ import { RecordingList } from "./recording-list.jsx";
 import { EtymologyList } from "./etymology-list.jsx";
 import { StudioNotifications } from "./studio-notifications.jsx";
 import { EtymologyRecordingList } from "./etymology-recording-list.jsx";
+import { EtymologyRecordingScreen,} from "./etymology-recording-screen.jsx";
 
 const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
@@ -133,6 +134,7 @@ function StudioHeader() {
     const recordingList = document.getElementById("recordings-react-list");
     const etymologyRecordings = document.getElementById("etymology-recordings-react-list");
     const etymologyList = document.getElementById("etymology-react-list");
+    const etymologyRecordingScreen = document.getElementById("etymology-recording-react-screen");
 
     return (
         <ThemeProvider theme={theme}>
@@ -298,6 +300,13 @@ function StudioHeader() {
                     listUrl={etymologyRecordings.dataset.listUrl}
                 />,
                 etymologyRecordings
+            )}
+
+            {etymologyRecordingScreen && createPortal(
+                <EtymologyRecordingScreen
+                    dataUrl={etymologyRecordingScreen.dataset.apiUrl}
+                />,
+                etymologyRecordingScreen
             )}
 
             {recordingList && createPortal(

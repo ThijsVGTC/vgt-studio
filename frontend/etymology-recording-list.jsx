@@ -300,19 +300,39 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                                 </TableCell>
                                 <TableCell>
                                     {data.canEdit && (
-                                        <Button
-                                            variant="outlined"
-                                            size="small"
-                                            disabled={
-                                                loading ||
-                                                !["UNPLANNED", "PLANNED"]
-                                                    .includes(row.status)
-                                            }
-                                            onClick={() => setPlanningRow(row)}
-                                            sx={{ textTransform: "none" }}
-                                        >
-                                            Planning wijzigen
-                                        </Button>
+                                        <Stack spacing={1}>
+                                            <Button
+                                                variant="contained"
+                                                size="small"
+                                                disableElevation
+                                                href={row.recordingUrl}
+                                                disabled={
+                                                    loading ||
+                                                    row.sourceMissing ||
+                                                    !["UNPLANNED", "PLANNED"]
+                                                        .includes(row.status)
+                                                }
+                                                sx={{ textTransform: "none" }}
+                                            >
+                                                Opnemen / uploaden
+                                            </Button>
+
+                                            <Button
+                                                variant="outlined"
+                                                size="small"
+                                                disabled={
+                                                    loading ||
+                                                    !["UNPLANNED", "PLANNED"]
+                                                        .includes(row.status)
+                                                }
+                                                onClick={() =>
+                                                    setPlanningRow(row)
+                                                }
+                                                sx={{ textTransform: "none" }}
+                                            >
+                                                Planning wijzigen
+                                            </Button>
+                                        </Stack>
                                     )}
                                 </TableCell>
                             </TableRow>

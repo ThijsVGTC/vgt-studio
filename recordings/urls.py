@@ -12,6 +12,7 @@ from .etymology_status_views import etymology_update_status
 from .etymology_recording_views import (add_etymology_recordings,update_etymology_recording_plan,)
 from .etymology_recording_list_views import (etymology_recording_list,etymology_recording_data,)
 from .etymology_recording_upload_views import (submit_etymology_recording_video,)
+from .etymology_recording_screen_views import (etymology_recording_screen, etymology_recording_screen_data,)
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -53,6 +54,8 @@ urlpatterns = [
     path("opnames/data/",recording_list_data,name="recording_list_data",),
     path("opnames/etymologie/<int:recording_id>/planning/",update_etymology_recording_plan,name="etymology_recording_update_plan",),
     path("opnames/etymologie/<int:recording_id>/video-indienen/",submit_etymology_recording_video,name="submit_etymology_recording_video",),
+    path("opnames/etymologie/<int:recording_id>/opnemen/",etymology_recording_screen,name="etymology_recording_screen",),
+    path("opnames/etymologie/<int:recording_id>/opnemen/data/",etymology_recording_screen_data,name="etymology_recording_screen_data",),
     path("bulk-update/",views.bulk_update_recordings,name="bulk_update_recordings"),
     path("bulk-video-upload/",views.bulk_video_upload,name="bulk_video_upload"),
     path("video-controle/",views.video_review_overview,name="video_review_overview",),
