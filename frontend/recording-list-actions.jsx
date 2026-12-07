@@ -70,8 +70,6 @@ export function RecordingListActions({
       event.preventDefault();
       return;
     }
-
-    setSubmitting(true);
   }
 
   function choice(name, label, options) {
