@@ -16,6 +16,7 @@ import { SignbankCreateDialog } from "./signbank-create-dialog.jsx";
 import { SignbankEditDialog } from "./signbank-edit-dialog.jsx";
 import { RecordingList } from "./recording-list.jsx";
 import { EtymologyList } from "./etymology-list.jsx";
+import { StudioNotifications } from "./studio-notifications.jsx";
 
 const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
@@ -226,9 +227,10 @@ function StudioHeader() {
                             mr: 0,
                         },
                     }}>
-                        <Typography sx={{ fontSize: "0.8125rem" }}>
-                            {displayUsername}
-                        </Typography>
+                        <StudioNotifications
+                            dataUrl={links.notificationsUrl}
+                            username={displayUsername}
+                        />
                         <Button type="submit" form="studio-react-logout"
                                 variant="contained" disableElevation size="small"
                                 sx={{

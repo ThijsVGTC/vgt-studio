@@ -100,7 +100,8 @@
          data-stats="{% url 'signbank_stats' %}"
          data-gebarometer="{% url 'gebarometer:overview' %}"
          data-username="{{ user.username }}"
-         data-view="{{ request.resolver_match.view_name }}">
+         data-view="{{ request.resolver_match.view_name }}"
+         data-notifications-url="{% url 'notification_list' %}">
     </div>
 
     <form id="studio-react-logout" method="post"
