@@ -19,6 +19,7 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.views.static import serve
 from django.shortcuts import redirect, render
+from .etymology_list_views import etymology_list, etymology_page
 
 def google_login_redirect(request):
     return redirect("/accounts/google/login/")
@@ -33,6 +34,16 @@ urlpatterns = [
     path("accounts/login/", google_login_redirect),
     path("accounts/", include("allauth.urls")),
     path("logged-out/", logged_out),
+    path(
+        "signbank/etymologie/",
+        etymology_page,
+        name="signbank_etymology_list",
+    ),
+    path(
+        "signbank/etymologie/data/",
+        etymology_list,
+        name="signbank_etymology_data",
+    ),
 ]
 
 urlpatterns += [

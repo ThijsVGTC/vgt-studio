@@ -1,0 +1,11 @@
+{% extends "recordings/base.html" %}
+
+{% block title %}Etymologie | VGT Studio{% endblock %}
+
+{% block content %}
+<div
+    id="etymology-react-list"
+    data-api-url="{% url 'signbank_etymology_data' %}"
+    data-list-url="{% url 'signbank_etymology_list' %}"
+></div>
+{% endblock %}

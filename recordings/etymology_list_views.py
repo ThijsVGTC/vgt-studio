@@ -2,7 +2,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
-
+from django.http import JsonResponse
+from django.urls import reverse
 from .etymology_list_data import get_etymology_list_rows
 from .models import EtymologyPairWorkflow
 
@@ -97,23 +98,43 @@ def etymology_list(request):
         request.GET.get("page", "1")
     )
 
-    page_params = request.GET.copy()
-    page_params.pop("page", None)
+    for row in page.object_list:
+        row["detail_url"] = (
+            reverse(
+                "signbank_detail",
+                kwargs={"signbank_id": row["signbank_id"]},
+            )
+            if row["can_open_gloss"]
+            else None
+        )
 
+    return JsonResponse({
+        "rows": list(page.object_list),
+        "totalCount": total_count,
+        "filteredCount": len(filtered),
+        "page": page.number,
+        "pageCount": page.paginator.num_pages,
+        "filters": {
+            "q": query,
+            "status": status,
+            "content": content,
+            "publication": publication,
+        },
+        "sort": sort,
+        "direction": direction,
+        "statusChoices": [
+            {"value": value, "label": label}
+            for value, label in status_choices
+        ],
+        "urls": {
+            "vimeoPreview": reverse("signbank_vimeo_preview"),
+        },
+    })
+
+@login_required
+@require_GET
+def etymology_page(request):
     return render(
         request,
         "recordings/etymology_list.html",
-        {
-            "page_obj": page,
-            "total_count": total_count,
-            "filtered_count": len(filtered),
-            "query": query,
-            "selected_status": status,
-            "selected_content": content,
-            "selected_publication": publication,
-            "selected_sort": sort,
-            "selected_direction": direction,
-            "status_choices": status_choices,
-            "page_query": page_params.urlencode(),
-        },
     )

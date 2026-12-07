@@ -15,6 +15,7 @@ import { SignbankTable } from "./signbank-table.jsx";
 import { SignbankCreateDialog } from "./signbank-create-dialog.jsx";
 import { SignbankEditDialog } from "./signbank-edit-dialog.jsx";
 import { RecordingList } from "./recording-list.jsx";
+import { EtymologyList } from "./etymology-list.jsx";
 
 const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
@@ -128,6 +129,7 @@ function StudioHeader() {
     const signbankTable = document.getElementById("signbank-react-table");
     const signbankDetail = document.getElementById("signbank-react-detail");
     const recordingList = document.getElementById("recordings-react-list");
+    const etymologyList = document.getElementById("etymology-react-list");
 
     return (
         <ThemeProvider theme={theme}>
@@ -166,6 +168,7 @@ function StudioHeader() {
                                 sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
                                 <NavMenu label="Signbank" active={signbankActive} items={[
                                     ["Signbank", links.signbank, view === "signbank_list"],
+                                    ["Etymologie", links.etymology, view === "signbank_etymology_list"],
                                     ["Stats", links.stats, view === "signbank_stats"],
                                 ]} />
                                 <NavMenu label="Opnames"
@@ -274,6 +277,14 @@ function StudioHeader() {
                     }}
                 />,
                 signbankDetail
+            )}
+
+            {etymologyList && createPortal(
+                <EtymologyList
+                    dataUrl={etymologyList.dataset.apiUrl}
+                    listUrl={etymologyList.dataset.listUrl}
+                />,
+                etymologyList
             )}
 
             {recordingList && createPortal(

@@ -6,6 +6,8 @@ from .etymology_views import (save_etymology,delete_etymology,vimeo_preview,)
 from .etymology_pair_views import (etymology_pairs,save_etymology_pair_view,delete_etymology_pair_view)
 from .recording_list_views import recording_list_data
 from .signbank_list_export import signbank_list_export
+from .etymology_list_views import etymology_list, etymology_page
+
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -53,6 +55,8 @@ urlpatterns = [
     path("signbank/export/",views.signbank_export_preview,name="signbank_export_preview",),
     path("signbank/export/<int:signbank_id>/verwerken/",views.signbank_export_item,name="signbank_export_item",),
     path("signbank/export/bulk/",views.signbank_export_bulk,name="signbank_export_bulk",),
+    path("signbank/etymologie/",etymology_page,name="signbank_etymology_list",),
+    path("signbank/etymologie/data/",etymology_list,name="signbank_etymology_data",),
     path("opname/<int:signbank_id>/",views.recording_detail,name="recording_detail"),
     path("import/", views.import_urls, name="import_urls"),
     path("import-google-sheet/", views.import_google_sheet, name="import_google_sheet"),
@@ -75,4 +79,5 @@ urlpatterns = [
     path("signbank/stats/",views.signbank_stats,name="signbank_stats",),
     path("signbank/stats/sync-now/",views.signbank_sync_now,name="signbank_sync_now",),
     path("signbank/cron-sync/", views.signbank_cron_sync, name="signbank_cron_sync"),
+
 ]
