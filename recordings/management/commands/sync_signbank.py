@@ -7,6 +7,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.core.management import call_command
 
 from recordings.models import SignbankEntry, SignbankSyncLog, RecordingItem
 
@@ -374,6 +375,20 @@ class Command(BaseCommand):
                 raise CommandError(
                     f"Signbank-synchronisatie afgerond "
                     f"met {error_count} fouten."
+                )
+            
+            try:
+                call_command(
+                    "scan_etymology_notifications",
+                    verbosity=options.get("verbosity", 1),
+                )
+            except Exception as exc:
+                self.stderr.write(
+                    self.style.WARNING(
+                        "Signbank is gesynchroniseerd, maar de "
+                        f"meldingenscan is mislukt: {exc}. "
+                        "De scan kan opnieuw worden uitgevoerd."
+                    )
                 )
             
         finally:

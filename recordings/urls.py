@@ -7,7 +7,10 @@ from .etymology_pair_views import (etymology_pairs,save_etymology_pair_view,dele
 from .recording_list_views import recording_list_data
 from .signbank_list_export import signbank_list_export
 from .etymology_list_views import etymology_list, etymology_page
-
+from .notification_views import (
+    notification_list,
+    notification_mark_read,
+)
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -79,5 +82,6 @@ urlpatterns = [
     path("signbank/stats/",views.signbank_stats,name="signbank_stats",),
     path("signbank/stats/sync-now/",views.signbank_sync_now,name="signbank_sync_now",),
     path("signbank/cron-sync/", views.signbank_cron_sync, name="signbank_cron_sync"),
-
+    path("meldingen/",notification_list,name="notification_list",),
+    path("meldingen/<int:notification_id>/gelezen/",notification_mark_read,name="notification_mark_read",),
 ]
