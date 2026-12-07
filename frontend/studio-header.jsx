@@ -170,7 +170,7 @@ function StudioHeader() {
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "flex-end",
-                            flexWrap: "wrap",
+                            flexWrap: { xs: "wrap", md: "nowrap" },
                             gap: 0.5,
                         }}>
                             <Box component="nav" aria-label="Hoofdnavigatie"
@@ -218,38 +218,48 @@ function StudioHeader() {
                                     {reading ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
                                 </IconButton>
                             </Tooltip>
-                        </Box>
-                    </Box>
-
-                    <Box role="group" aria-label="Account" sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
-                        pl: 1.5,
-                        mr: 3,
-                        alignSelf: "flex-end",
-                        borderLeft: "1px solid rgba(255,255,255,.35)",
-                        "@media (min-width: 1800px)": {
-                            position: "absolute",
-                            right: 24,
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            mr: 0,
-                        },
-                    }}>
-                        <StudioNotifications
-                            dataUrl={links.notificationsUrl}
-                            username={displayUsername}
-                        />
-                        <Button type="submit" form="studio-react-logout"
-                                variant="contained" disableElevation size="small"
+                                                        <Box
+                                role="group"
+                                aria-label="Account"
                                 sx={{
-                                    bgcolor: reading ? "#FFE500" : "#6379AB",
-                                    color: reading ? "#000" : "#fff",
-                                    "&:hover": { bgcolor: reading ? "#FFF36A" : "#7287B8" },
-                                }}>
-                            Uitloggen
-                        </Button>
+                                    display: "flex",
+                                    alignItems: "center",
+                                    flexShrink: 0,
+                                    gap: 1,
+                                    ml: 1,
+                                    pl: 1.5,
+                                    whiteSpace: "nowrap",
+                                    borderLeft:
+                                        "1px solid rgba(255,255,255,.35)",
+                                }}
+                            >
+                                <StudioNotifications
+                                    dataUrl={links.notificationsUrl}
+                                    username={displayUsername}
+                                />
+
+                                <Button
+                                    type="submit"
+                                    form="studio-react-logout"
+                                    variant="contained"
+                                    disableElevation
+                                    size="small"
+                                    sx={{
+                                        bgcolor: reading
+                                            ? "#FFE500"
+                                            : "#6379AB",
+                                        color: reading ? "#000" : "#fff",
+                                        "&:hover": {
+                                            bgcolor: reading
+                                                ? "#FFF36A"
+                                                : "#7287B8",
+                                        },
+                                    }}
+                                >
+                                    Uitloggen
+                                </Button>
+                            </Box>
+                        </Box>
                     </Box>
                 </Toolbar>
             </AppBar>
