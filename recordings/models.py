@@ -694,3 +694,37 @@ class StudioNotification(models.Model):
 
     def __str__(self):
         return f"{self.recipient_email}: {self.message}"
+
+class EtymologyPairSeen(models.Model):
+    signbank_id = models.PositiveIntegerField()
+    pair_number = models.PositiveIntegerField()
+
+    first_seen_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["signbank_id", "pair_number"],
+                name="unique_seen_etymology_pair",
+            ),
+        ]
+
+
+class EtymologyNotificationScanState(models.Model):
+    key = models.CharField(
+        max_length=50,
+        unique=True,
+        default="default",
+    )
+
+    initialized_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    last_scanned_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
