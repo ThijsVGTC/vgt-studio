@@ -121,6 +121,10 @@ def etymology_recording_data(request):
 
     return JsonResponse({
         "rows": rows,
+        "matchingItems": [
+            {"id": pk}
+            for pk in selected.values_list("pk", flat=True)
+        ],
         "query": query,
         "tab": tab,
         "tabs": [
@@ -139,5 +143,7 @@ def etymology_recording_data(request):
         "csrfToken": get_token(request),
         "urls": {
             "vimeoPreview": reverse("signbank_vimeo_preview"),
+            "startSeries": reverse("start_etymology_series"),
+            "seriesList": reverse("recording_series_list"),
         },
     })

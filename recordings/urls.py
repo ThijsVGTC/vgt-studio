@@ -13,6 +13,15 @@ from .etymology_recording_views import (add_etymology_recordings,update_etymolog
 from .etymology_recording_list_views import (etymology_recording_list,etymology_recording_data,)
 from .etymology_recording_upload_views import (submit_etymology_recording_video,)
 from .etymology_recording_screen_views import (etymology_recording_screen, etymology_recording_screen_data,)
+from .etymology_series_views import (
+    start_etymology_series,
+    etymology_series_report,
+    etymology_series_report_data,
+    etymology_series_resume,
+    etymology_series_restart,
+    etymology_series_stop,
+    etymology_series_skip,
+)
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -89,6 +98,13 @@ urlpatterns = [
     path("opnamereeksen/<int:series_id>/hervatten/",views.resume_recording_series,name="resume_recording_series",),
     path("opnamereeksen/<int:series_id>/herstarten/",views.restart_recording_series,name="restart_recording_series",),
     path("opnamereeksen/<int:series_id>/rapport/",views.recording_series_report,name="recording_series_report",),
+    path("opnames/etymologie/reeksen/starten/",start_etymology_series,name="start_etymology_series",),
+    path("opnamereeksen/etymologie/<int:series_id>/",etymology_series_report,name="etymology_series_report",),
+    path("opnamereeksen/etymologie/<int:series_id>/data/",etymology_series_report_data,name="etymology_series_report_data",),
+    path("opnamereeksen/etymologie/<int:series_id>/hervatten/",etymology_series_resume,name="etymology_series_resume",),
+    path("opnamereeksen/etymologie/<int:series_id>/herstarten/",etymology_series_restart,name="etymology_series_restart",),
+    path("opnamereeksen/etymologie/<int:series_id>/onderbreken/",etymology_series_stop,name="etymology_series_stop",),
+    path("opnamereeksen/etymologie/<int:series_id>/opname/<int:recording_id>/overslaan/",etymology_series_skip,name="etymology_series_skip",),
     path("signbank/stats/",views.signbank_stats,name="signbank_stats",),
     path("signbank/stats/sync-now/",views.signbank_sync_now,name="signbank_sync_now",),
     path("signbank/cron-sync/", views.signbank_cron_sync, name="signbank_cron_sync"),

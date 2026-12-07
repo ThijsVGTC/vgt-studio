@@ -5,6 +5,7 @@ import {
 } from "@mui/material";
 import { EtymologyCamera } from "./etymology-camera.jsx";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
+import { EtymologySeriesNavigation } from "./etymology-series-navigation.jsx";
 
 const dateFormat = new Intl.DateTimeFormat("nl-BE", {
     dateStyle: "short", timeStyle: "short", timeZone: "Europe/Brussels",
@@ -29,7 +30,9 @@ export function EtymologyRecordingScreen({ dataUrl }) {
 
         async function load() {
             try {
-                const response = await fetch(dataUrl, {
+                const target = new URL(dataUrl, window.location.href);
+                target.search = window.location.search;
+                const response = await fetch(target.href, {
                     credentials: "same-origin", cache: "no-store",
                     headers: { Accept: "application/json" },
                     signal: controller.signal,
@@ -82,6 +85,9 @@ export function EtymologyRecordingScreen({ dataUrl }) {
         body.set("video", file);
         body.set("expected_revision", data.pair.revision);
         body.set("expected_updated_at", data.recording.updatedAt);
+        if (data.series) {
+            body.set("series_id", String(data.series.id));
+        }
 
         savingRef.current = true;
         setSaving(true);
@@ -144,7 +150,12 @@ export function EtymologyRecordingScreen({ dataUrl }) {
                 <Typography component="h1" variant="h4" fontWeight={700}>Etymologie opnemen</Typography>
                 <Button href={data.urls.list} disabled={saving}>Terug naar opnamelijst</Button>
             </Stack>
-
+            <EtymologySeriesNavigation
+                series={data.series}
+                csrfToken={data.csrfToken}
+                disabled={saving || blocked}
+                hasUnsavedVideo={Boolean(file)}
+            />
             <Paper variant="outlined" sx={{ p: 2 }}>
                 <Stack spacing={1}>
                     <Link href={item.detailUrl} variant="h6" fontWeight={700}>{item.gloss || "Zonder gloss"}</Link>

@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
+from .services.etymology_series import mark_etymology_series_processed
 
 from .etymology_recording_upload_forms import (
     EtymologyRecordingUploadForm,
@@ -161,6 +162,12 @@ def submit_etymology_recording_video(request, recording_id):
                 ).update(
                     status=EtymologyPairWorkflow.Status.QUEUED,
                     updated_at=now,
+                )
+
+                mark_etymology_series_processed(
+                    request,
+                    current,
+                    series_id=request.POST.get("series_id") or None,
                 )
 
     except ValueError as exc:

@@ -3,12 +3,13 @@ import {
     Alert, Box, Button, Chip, CircularProgress, Link,
     Paper, Stack, Tab, Table, TableBody, TableCell,
     TableContainer, TableHead, TableRow, Tabs,
-    TextField, Typography,
+    TextField, Typography, Checkbox,
 } from "@mui/material";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
 import {
     EtymologyRecordingPlanDialog,
 } from "./etymology-recording-plan-dialog.jsx";
+import { EtymologySeriesControls } from "./etymology-series-controls.jsx";
 
 export function EtymologyRecordingList({ dataUrl, listUrl }) {
     const [planningRow, setPlanningRow] = useState(null);
@@ -18,6 +19,7 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [retry, setRetry] = useState(0);
+    const [seriesSelection, setSeriesSelection] = useState(() => new Set());
     const loadMoreRef = useRef(null);
 
     useEffect(() => {
@@ -109,6 +111,38 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
         observer.observe(target);
         return () => observer.disconnect();
     }, [data, loading, error]);
+
+    const seriesEligibleRows = (data?.rows ?? []).filter(
+        (row) => ["UNPLANNED", "PLANNED"].includes(row.status)
+            && !row.sourceMissing
+    );
+
+    const selectedRecordingIds = (data?.rows ?? [])
+        .filter((row) => seriesSelection.has(row.id))
+        .map((row) => row.id);
+
+    const allSeriesSelected = seriesEligibleRows.length > 0 &&
+        seriesEligibleRows.every((row) => seriesSelection.has(row.id));
+
+    function toggleSeriesRecording(id) {
+        setSeriesSelection((current) => {
+            const next = new Set(current);
+            if (next.has(id)) {
+                next.delete(id);
+            } else if (next.size < 500) {
+                next.add(id);
+            }
+            return next;
+        });
+    }
+
+    function toggleAllSeriesRecordings() {
+        setSeriesSelection(
+            allSeriesSelected
+                ? new Set()
+                : new Set(seriesEligibleRows.slice(0, 500).map((row) => row.id))
+        );
+    }
 
     function changeTab(tab) {
         const target = new URL(listUrl, window.location.href);
@@ -203,12 +237,33 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                         {planNotice && (
                 <Alert severity="success">{planNotice}</Alert>
             )}
-
+            {data.canEdit && (
+                <EtymologySeriesControls
+                    data={data}
+                    selectedIds={selectedRecordingIds}
+                    loading={loading}
+                    onClearSelection={() => setSeriesSelection(new Set())}
+                />
+            )}
             <TableContainer component={Paper} variant="outlined">
                 <Table aria-label="Etymologieopnames"
                        sx={{ minWidth: 1100 }}>
                     <TableHead>
                         <TableRow>
+                            {data.canEdit && (
+                                <TableCell padding="checkbox">
+                                    <Checkbox
+                                        checked={allSeriesSelected}
+                                        indeterminate={selectedRecordingIds.length > 0 && !allSeriesSelected}
+                                        disabled={loading || seriesEligibleRows.length === 0}
+                                        onChange={toggleAllSeriesRecordings}
+                                        slotProps={{
+                                            input: { "aria-label": "Geladen opnames selecteren, maximaal 500" },
+                                        }}
+                                    />
+                                </TableCell>
+                            )}
+
                             <TableCell>Gloss / paar</TableCell>
                             <TableCell>Bestaande video</TableCell>
                             <TableCell>Opnametekst</TableCell>
@@ -224,6 +279,24 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                         {data.rows.map((row) => (
                             <TableRow key={row.id} hover
                                 sx={{ "& > td": { verticalAlign: "top" } }}>
+                                                                    {data.canEdit && (
+                                    <TableCell padding="checkbox">
+                                        <Checkbox
+                                            checked={seriesSelection.has(row.id)}
+                                            disabled={
+                                                loading ||
+                                                row.sourceMissing ||
+                                                !["UNPLANNED", "PLANNED"].includes(row.status) ||
+                                                (seriesSelection.size >= 500 && !seriesSelection.has(row.id))
+                                            }
+                                            onChange={() => toggleSeriesRecording(row.id)}
+                                            slotProps={{
+                                                input: { "aria-label": `${row.gloss}, paar ${row.pairNumber} selecteren` },
+                                            }}
+                                        />
+                                    </TableCell>
+                                )}
+
                                 <TableCell sx={{ minWidth: 170 }}>
                                     <Stack spacing={0.75}>
                                         <Link href={row.detailUrl}
@@ -340,7 +413,7 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
 
                         {data.rows.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={8}>
+                                <TableCell colSpan={data.canEdit ? 9 : 8}>
                                     Geen etymologieopnames gevonden.
                                 </TableCell>
                             </TableRow>

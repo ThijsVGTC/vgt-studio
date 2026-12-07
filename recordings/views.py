@@ -3067,7 +3067,7 @@ def bulk_update_recordings(request):
     if updates.get("recording_date") and review == "__KEEP__":
         updates["review_status"] = ""
         updates["recording_workflow_status"] = "TODO"
-        
+
     if not updates:
         messages.info(
             request,
@@ -3230,6 +3230,12 @@ def resume_recording_series(request, series_id):
         id=series_id,
     )
 
+    if recording_series.kind == "ETYMOLOGY":
+        return redirect(
+            "etymology_series_report",
+            series_id=recording_series.pk,
+        )
+
     series_items = list(
         recording_series.items
         .select_related("recording_item")
@@ -3302,6 +3308,12 @@ def restart_recording_series(request, series_id):
         RecordingSeries,
         id=series_id,
     )
+
+    if recording_series.kind == "ETYMOLOGY":
+        return redirect(
+            "etymology_series_report",
+            series_id=recording_series.pk,
+        )
 
     series_items = list(
         recording_series.items
@@ -4281,6 +4293,12 @@ def recording_series_report(request, series_id):
         RecordingSeries,
         id=series_id,
     )
+
+    if recording_series.kind == "ETYMOLOGY":
+        return redirect(
+            "etymology_series_report",
+            series_id=recording_series.pk,
+        )
 
     items = list(
         recording_series.items
