@@ -1,0 +1,119 @@
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.shortcuts import render
+from django.views.decorators.http import require_GET
+
+from .etymology_list_data import get_etymology_list_rows
+from .models import EtymologyPairWorkflow
+
+
+@login_required
+@require_GET
+def etymology_list(request):
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "").strip()
+    content = request.GET.get("content", "").strip()
+    publication = request.GET.get("publication", "").strip()
+    sort = request.GET.get("sort", "gloss")
+    direction = request.GET.get("dir", "asc")
+
+    status_choices = list(EtymologyPairWorkflow.Status.choices)
+    valid_statuses = {value for value, label in status_choices}
+
+    if status not in valid_statuses | {"", "unclassified"}:
+        status = ""
+
+    if content not in {"", "both", "video", "text"}:
+        content = ""
+
+    if publication not in {"", "yes", "no"}:
+        publication = ""
+
+    if sort not in {"gloss", "signbank_id", "status"}:
+        sort = "gloss"
+
+    direction = "desc" if direction == "desc" else "asc"
+
+    rows = get_etymology_list_rows()
+    total_count = len(rows)
+    filtered = []
+
+    for row in rows:
+        has_video = any(
+            video["text"].strip() for video in row["videos"]
+        )
+        has_text = any(
+            text["text"].strip() for text in row["texts"]
+        )
+
+        search_text = " ".join([
+            row["gloss"],
+            str(row["signbank_id"]),
+            *[text["text"] for text in row["texts"]],
+        ]).casefold()
+
+        if query and query.casefold() not in search_text:
+            continue
+
+        if status == "unclassified":
+            if row["status"]:
+                continue
+        elif status and row["status"] != status:
+            continue
+
+        if content == "both" and not (has_video and has_text):
+            continue
+        if content == "video" and not (has_video and not has_text):
+            continue
+        if content == "text" and not (has_text and not has_video):
+            continue
+
+        if publication == "yes" and not row["published"]:
+            continue
+        if publication == "no" and row["published"]:
+            continue
+
+        filtered.append(row)
+
+    def sort_key(row):
+        primary = {
+            "gloss": row["gloss"].casefold(),
+            "signbank_id": row["signbank_id"],
+            "status": row["status_label"].casefold(),
+        }[sort]
+
+        pair_number = row["pair_number"]
+        if type(pair_number) is not int:
+            pair_number = -1
+
+        return primary, row["signbank_id"], pair_number
+
+    filtered.sort(
+        key=sort_key,
+        reverse=direction == "desc",
+    )
+
+    page = Paginator(filtered, 25).get_page(
+        request.GET.get("page", "1")
+    )
+
+    page_params = request.GET.copy()
+    page_params.pop("page", None)
+
+    return render(
+        request,
+        "recordings/etymology_list.html",
+        {
+            "page_obj": page,
+            "total_count": total_count,
+            "filtered_count": len(filtered),
+            "query": query,
+            "selected_status": status,
+            "selected_content": content,
+            "selected_publication": publication,
+            "selected_sort": sort,
+            "selected_direction": direction,
+            "status_choices": status_choices,
+            "page_query": page_params.urlencode(),
+        },
+    )

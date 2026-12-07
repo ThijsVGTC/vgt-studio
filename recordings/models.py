@@ -508,3 +508,135 @@ class SignbankUser(models.Model):
 
     def __str__(self):
         return f"{self.username} ({self.signbank_id})"
+
+class EtymologyPairWorkflow(models.Model):
+    class Status(models.TextChoices):
+        ADDED = "ADDED", "Pas toegevoegd"
+        DISCUSS = "DISCUSS", "Te bespreken"
+        APPROVED = "APPROVED", "Goedgekeurd"
+        QUEUED = "QUEUED", "In opnamelijst"
+        RECORDED = "RECORDED", "Opgenomen"
+        PUBLISHED = "PUBLISHED", "Op woordenboek"
+
+    signbank_entry = models.ForeignKey(
+        SignbankEntry,
+        on_delete=models.PROTECT,
+        related_name="etymology_workflows",
+    )
+
+    pair_number = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Paarnummer in Signbank. "
+            "Leeg zolang een nieuw paar nog niet is opgeslagen."
+        ),
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ADDED,
+        db_index=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["signbank_entry__gloss", "pair_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["signbank_entry", "pair_number"],
+                name="unique_etymology_pair_workflow",
+            ),
+        ]
+        verbose_name = "Etymologiepaarstatus"
+        verbose_name_plural = "Etymologiepaarstatussen"
+
+    def __str__(self):
+        pair = (
+            f"paar {self.pair_number}"
+            if self.pair_number is not None
+            else "nieuw paar"
+        )
+        return (
+            f"{self.signbank_entry.gloss} — {pair} "
+            f"— {self.get_status_display()}"
+        )
+
+class EtymologyRecording(models.Model):
+    class Status(models.TextChoices):
+        UNPLANNED = "UNPLANNED", "Ongepland"
+        PLANNED = "PLANNED", "Gepland"
+        REVIEW = "REVIEW", "Wacht op videocontrole"
+        COMPLETED = "COMPLETED", "Voltooid"
+
+    workflow = models.ForeignKey(
+        EtymologyPairWorkflow,
+        on_delete=models.PROTECT,
+        related_name="recordings",
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.UNPLANNED,
+        db_index=True,
+    )
+
+    recording_by = models.CharField(
+        max_length=255,
+        blank=True,
+    )
+
+    recording_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    text = models.TextField(
+        blank=True,
+        help_text="Voorbereidende tekst voor de etymologieopname.",
+    )
+
+    remarks = models.TextField(
+        blank=True,
+    )
+
+    completed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workflow"],
+                condition=models.Q(
+                    status__in=["UNPLANNED", "PLANNED", "REVIEW"],
+                ),
+                name="unique_active_etymology_recording",
+            ),
+        ]
+        verbose_name = "Etymologieopname"
+        verbose_name_plural = "Etymologieopnames"
+
+    def __str__(self):
+        return (
+            f"{self.workflow} — {self.get_status_display()}"
+        )
