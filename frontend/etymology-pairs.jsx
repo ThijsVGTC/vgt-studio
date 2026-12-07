@@ -64,6 +64,9 @@ export function EtymologyPairs({
   disabled = false,
   onBusyChange,
   onChanged,
+  pairNumber = undefined,
+  allowCreate = true,
+  allowDelete = true,
 }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -259,7 +262,11 @@ async function deletePair(pair) {
         <Typography>Nog geen etymologie toegevoegd.</Typography>
       )}
 
-      {data.pairs.map((pair) => (
+      {data.pairs
+        .filter((pair) =>
+          pairNumber === undefined || pair.pairNumber === pairNumber
+        )
+        .map((pair) => (
         <Paper key={pair.pairNumber} variant="outlined" sx={{ p: 2 }}>
           <Stack spacing={1}>
             <Typography fontWeight={700}>
@@ -298,7 +305,7 @@ async function deletePair(pair) {
                 Paar bewerken
             </Button>
             )}
-            {data.canEdit && !pair.ambiguous && (
+            {allowDelete && data.canEdit && !pair.ambiguous && (
             <Button
                 variant="outlined"
                 color="error"
@@ -327,7 +334,7 @@ async function deletePair(pair) {
   </Paper>
 )}
 
-{data.canEdit && activePair === undefined && (
+{allowCreate && data.canEdit && activePair === undefined && (
   <Button
     variant="contained"
     disabled={disabled || saving || blocked}

@@ -4,8 +4,12 @@ import {
     MenuItem, Paper, Stack, Table,
     TableBody, TableCell, TableContainer, TableHead,
     TableRow, TableSortLabel, TextField, Typography,
+    Dialog, DialogTitle, DialogContent, DialogActions,
 } from "@mui/material";
-import { EtymologyPlayer } from "./etymology-pairs.jsx";
+import {
+    EtymologyPlayer,
+    EtymologyPairs,
+} from "./etymology-pairs.jsx";
 
 
 const numberFormat = new Intl.NumberFormat("nl-BE");
@@ -40,6 +44,9 @@ export function EtymologyList({ dataUrl, listUrl }) {
         );
         return Number.isInteger(value) && value > 0 ? value : 1;
     });
+    const [editingRow, setEditingRow] = useState(null);
+    const [editBusy, setEditBusy] = useState(false);
+    const [editChanged, setEditChanged] = useState(false);
 
     const firstPage = useRef(requestedPage);
     const loadMoreRef = useRef(null);
@@ -198,6 +205,22 @@ export function EtymologyList({ dataUrl, listUrl }) {
         load();
         return () => controller.abort();
     }, [dataUrl, retry]);
+
+    function openEditor(row) {
+        setEditChanged(false);
+        setEditBusy(false);
+        setEditingRow(row);
+    }
+
+    function closeEditor() {
+        if (editBusy) return;
+
+        if (editChanged) {
+            window.location.reload();
+        } else {
+            setEditingRow(null);
+        }
+    }
 
     function changeSort(field) {
         const target = new URL(listUrl, window.location.href);
@@ -361,6 +384,7 @@ export function EtymologyList({ dataUrl, listUrl }) {
                                 {sortHeading("status", "Status")}
                             </TableCell>
                             <TableCell>Gepubliceerd</TableCell>
+                            <TableCell>Actie</TableCell>
                         </TableRow>
                     </TableHead>
 
@@ -454,12 +478,28 @@ export function EtymologyList({ dataUrl, listUrl }) {
                                         color={row.published ? "success" : "default"}
                                     />
                                 </TableCell>
+                                <TableCell>
+                                    {data.canEdit && (
+                                        <Button
+                                            variant="outlined"
+                                            size="small"
+                                            disabled={
+                                                !row.edit_url ||
+                                                row.ambiguous
+                                            }
+                                            onClick={() => openEditor(row)}
+                                            sx={{ textTransform: "none" }}
+                                        >
+                                            Bewerken
+                                        </Button>
+                                    )}
+                                </TableCell>
                             </TableRow>
                         ))}
 
                         {data.rows.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={5}>
+                                <TableCell colSpan={6}>
                                     Geen etymologie gevonden.
                                 </TableCell>
                             </TableRow>
@@ -524,6 +564,47 @@ export function EtymologyList({ dataUrl, listUrl }) {
                     )}
                 </Stack>
             </Box>
+                        <Dialog
+                open={Boolean(editingRow)}
+                onClose={closeEditor}
+                disableEscapeKeyDown={editBusy}
+                fullWidth
+                maxWidth="md"
+            >
+                <DialogTitle>
+                    Etymologie bewerken
+                    {editingRow && (
+                        <Typography component="span" variant="body2"
+                                    sx={{ display: "block", mt: 0.5 }}>
+                            {editingRow.gloss}
+                            {" — paar "}{editingRow.pair_number}
+                        </Typography>
+                    )}
+                </DialogTitle>
+
+                <DialogContent dividers>
+                    {editingRow && (
+                        <EtymologyPairs
+                            key={`${editingRow.signbank_id}:${editingRow.pair_number}`}
+                            url={editingRow.edit_url}
+                            pairNumber={editingRow.pair_number}
+                            allowCreate={false}
+                            allowDelete={false}
+                            onBusyChange={setEditBusy}
+                            onChanged={() => setEditChanged(true)}
+                        />
+                    )}
+                </DialogContent>
+
+                <DialogActions>
+                    <Button
+                        onClick={closeEditor}
+                        disabled={editBusy}
+                    >
+                        Sluiten
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Stack>
     );
 }

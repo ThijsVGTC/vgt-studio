@@ -6,6 +6,7 @@ from django.http import JsonResponse
 from django.urls import reverse
 from .etymology_list_data import get_etymology_list_rows
 from .models import EtymologyPairWorkflow
+from .permissions import can_edit_signbank
 
 
 @login_required
@@ -108,7 +109,17 @@ def etymology_list(request):
             else None
         )
 
+        row["edit_url"] = (
+            reverse(
+                "signbank_etymology_pairs",
+                kwargs={"signbank_id": row["signbank_id"]},
+            )
+            if row["can_open_gloss"]
+            else None
+        )
+
     return JsonResponse({
+        "canEdit": can_edit_signbank(request.user),
         "rows": list(page.object_list),
         "totalCount": total_count,
         "filteredCount": len(filtered),
