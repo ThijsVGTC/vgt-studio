@@ -1,0 +1,10 @@
+{% extends "recordings/base.html" %}
+
+{% block title %}Etymologie opnemen | VGT Studio{% endblock %}
+
+{% block content %}
+<div
+    id="etymology-recording-react-screen"
+    data-api-url="{% url 'etymology_recording_screen_data' recording_id=recording_id %}"
+></div>
+{% endblock %}
