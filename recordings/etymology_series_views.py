@@ -143,8 +143,11 @@ def resume_series(request, series_id, *, restart=False):
 
         # Opnames die buiten deze reeks zijn ingediend, niet opnieuw laten indienen.
         series.items.filter(
-            processed=False, etymology_recording__status__in=["REVIEW", "COMPLETED"],
-        ).update(processed=True, skipped=False)
+            processed=False,
+            etymology_recording__status__in=[
+                "CAPTURED", "REVIEW", "COMPLETED",
+            ],        
+            ).update(processed=True, skipped=False)
 
         pending = ready.filter(processed=False).order_by("position")
         member = pending.filter(position__gte=series.current_index).first() or pending.first()

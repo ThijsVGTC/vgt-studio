@@ -53,6 +53,18 @@ def get_etymology_series_context(request, recording):
     pending = next((member for member in members if not member.processed), None)
     editable = can_edit_signbank(request.user) and series.status == "ACTIEF"
 
+    approved = sum(
+        member.processed and not member.skipped
+        for member in members
+    )
+    skipped = sum(member.skipped for member in members)
+    remaining = sum(not member.processed for member in members)
+    percentage = (
+        round((approved + skipped) / len(members) * 100, 1)
+        if members
+        else 0
+    )
+
     return {
         "id": series.pk,
         "name": series.name or f"Opnamereeks {series.pk}",
@@ -72,6 +84,21 @@ def get_etymology_series_context(request, recording):
         "reportUrl": report_url(series.pk),
         "stopUrl": reverse("etymology_series_stop", kwargs={"series_id": series.pk}),
         "skipUrl": reverse("etymology_series_skip", kwargs={"series_id": series.pk, "recording_id": recording.pk}),
+        "approved": approved,
+        "remaining": remaining,
+        "progressPercentage": percentage,
+        "canApprove": (
+            editable
+            and not current.processed
+            and recording.status in READY_STATUSES
+        ),
+        "approveUrl": reverse(
+            "etymology_series_approve_capture",
+            kwargs={
+                "series_id": series.pk,
+                "recording_id": recording.pk,
+            },
+        ),
     }
 
 

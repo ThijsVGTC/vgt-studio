@@ -1,27 +1,26 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-    Alert, Box, Button, Chip, CircularProgress, Link, MenuItem,
-    Paper, Stack, TextField, Typography,
+    Alert, Box, Button, Chip, CircularProgress, Dialog,
+    DialogActions, DialogContent, DialogTitle, LinearProgress,
+    Link, Paper, Stack, TextField, Typography,
 } from "@mui/material";
-import { EtymologyCamera } from "./etymology-camera.jsx";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
-import { EtymologySeriesNavigation } from "./etymology-series-navigation.jsx";
-
-const dateFormat = new Intl.DateTimeFormat("nl-BE", {
-    dateStyle: "short", timeStyle: "short", timeZone: "Europe/Brussels",
-});
+import { postSeriesAction } from "./etymology-series-actions.js";
 
 export function EtymologyRecordingScreen({ dataUrl }) {
     const [data, setData] = useState(null);
     const [loadError, setLoadError] = useState("");
     const [retry, setRetry] = useState(0);
-    const [source, setSource] = useState("upload");
-    const [file, setFile] = useState(null);
-    const [preview, setPreview] = useState("");
-    const [saving, setSaving] = useState(false);
+    const [phase, setPhase] = useState("idle");
+    const [seconds, setSeconds] = useState(0);
+    const [busy, setBusy] = useState(false);
     const [blocked, setBlocked] = useState(true);
     const [notice, setNotice] = useState(null);
-    const savingRef = useRef(false);
+    const [remarkOpen, setRemarkOpen] = useState(false);
+    const [remark, setRemark] = useState("");
+
+    const busyRef = useRef(false);
+    const startedAt = useRef(0);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -32,204 +31,545 @@ export function EtymologyRecordingScreen({ dataUrl }) {
             try {
                 const target = new URL(dataUrl, window.location.href);
                 target.search = window.location.search;
+
                 const response = await fetch(target.href, {
-                    credentials: "same-origin", cache: "no-store",
+                    credentials: "same-origin",
+                    cache: "no-store",
                     headers: { Accept: "application/json" },
                     signal: controller.signal,
                 });
-                if (!response.headers.get("content-type")?.includes("application/json")) {
-                    throw new Error("Het opnamescherm kon niet laden. Controleer of je nog aangemeld bent.");
+
+                if (
+                    !response.headers.get("content-type")
+                        ?.includes("application/json")
+                ) {
+                    throw new Error(
+                        "Opnamescherm ophalen mislukt. " +
+                        "Controleer of je nog aangemeld bent."
+                    );
                 }
+
                 const result = await response.json();
+
                 if (!response.ok || !result.recording) {
-                    throw new Error(result.error || "Opname ophalen mislukt.");
+                    throw new Error(
+                        result.error || "Opname ophalen mislukt."
+                    );
                 }
+
                 if (!controller.signal.aborted) {
                     setData(result);
+                    setPhase("idle");
+                    setSeconds(0);
                     setBlocked(false);
                 }
             } catch (failure) {
-                if (!controller.signal.aborted) setLoadError(failure.message);
+                if (!controller.signal.aborted) {
+                    setLoadError(failure.message);
+                }
             }
         }
+
         load();
         return () => controller.abort();
     }, [dataUrl, retry]);
 
     useEffect(() => {
-        if (!file) {
-            setPreview("");
-            return;
-        }
-        const url = URL.createObjectURL(file);
-        setPreview(url);
-        return () => URL.revokeObjectURL(url);
-    }, [file]);
+        if (phase !== "recording") return;
 
-    function chooseFile(selected) {
-        if (!selected) return;
-        if (!selected.size || selected.size > data.maxUploadBytes) {
-            setNotice({ severity: "error", text: "Kies een niet-lege video van maximaal 250 MB." });
-            return;
-        }
-        setFile(selected);
+        const timer = window.setInterval(() => {
+            setSeconds(
+                Math.floor((Date.now() - startedAt.current) / 1000)
+            );
+        }, 250);
+
+        return () => window.clearInterval(timer);
+    }, [phase]);
+
+    function startRecording() {
+        if (busyRef.current || blocked) return;
+        setNotice(null);
+        setSeconds(0);
+        startedAt.current = Date.now();
+        setPhase("recording");
+    }
+
+    function stopRecording() {
+        setSeconds(
+            Math.floor((Date.now() - startedAt.current) / 1000)
+        );
+        setPhase("review");
+    }
+
+    function retryRecording() {
+        setPhase("idle");
+        setSeconds(0);
         setNotice(null);
     }
 
-    async function submit(event) {
-        event.preventDefault();
-        if (!data?.canSubmit || blocked || savingRef.current || !file) return;
+    async function act(url, values = {}) {
+        if (!url || busyRef.current || blocked) return;
 
-        const body = new FormData();
-        body.set("source_type", source);
-        body.set("video", file);
-        body.set("expected_revision", data.pair.revision);
-        body.set("expected_updated_at", data.recording.updatedAt);
-        if (data.series) {
-            body.set("series_id", String(data.series.id));
-        }
-
-        savingRef.current = true;
-        setSaving(true);
+        busyRef.current = true;
+        setBusy(true);
         setNotice(null);
 
         try {
-            const response = await fetch(data.urls.submit, {
-                method: "POST", credentials: "same-origin",
-                headers: { Accept: "application/json", "X-CSRFToken": data.csrfToken },
-                body,
-            });
-            if (!response.headers.get("content-type")?.includes("application/json")) {
-                throw new Error("Geen opslagbevestiging ontvangen. Klik op Opnamestatus controleren voordat je opnieuw indient.");
-            }
-            const result = await response.json();
-            if (!response.ok || !result.success) {
-                if (result.outcomeUnknown !== false) setBlocked(true);
-                const errors = Object.values(result.errors || {})
-                    .flat().map((error) => error.message).filter(Boolean);
-                setNotice({
-                    severity: "error",
-                    text: errors.join(" ") || result.error || "Indienen mislukt.",
-                });
-                return;
-            }
-
-            setFile(null);
-            setNotice({ severity: "success", text: result.message });
-            setRetry((value) => value + 1);
+            const target = await postSeriesAction(
+                url,
+                data.csrfToken,
+                values
+            );
+            window.location.assign(target);
         } catch (failure) {
-            setBlocked(true);
             setNotice({
                 severity: "error",
-                text: failure.message || "Geen opslagbevestiging ontvangen. Controleer de opnamestatus.",
+                text: failure.message || "De actie is niet bevestigd.",
             });
+
+            if (!failure.knownFailure) {
+                setBlocked(true);
+            }
         } finally {
-            savingRef.current = false;
-            setSaving(false);
+            busyRef.current = false;
+            setBusy(false);
+        }
+    }
+
+    function approve() {
+        act(data.series.approveUrl, {
+            expected_revision: data.pair.revision,
+            expected_updated_at: data.recording.updatedAt,
+        });
+    }
+
+    function skip(event) {
+        event.preventDefault();
+        if (!remark.trim()) return;
+
+        act(data.series.skipUrl, {
+            remark: remark.trim(),
+        });
+    }
+
+    async function copyFilename() {
+        const filename = (
+            `${data.recording.gloss}-ety-` +
+            `${data.recording.pairNumber}.mp4`
+        );
+
+        try {
+            if (!navigator.clipboard?.writeText) {
+                throw new Error();
+            }
+
+            await navigator.clipboard.writeText(filename);
+
+            setNotice({
+                severity: "success",
+                text: "Bestandsnaam gekopieerd.",
+            });
+        } catch {
+            setNotice({
+                severity: "info",
+                text: "Selecteer de bestandsnaam en kopieer die handmatig.",
+            });
         }
     }
 
     if (!data) {
         return loadError ? (
-            <Alert severity="error" action={<Button color="inherit" onClick={() => setRetry((value) => value + 1)}>Opnieuw</Button>}>
+            <Alert
+                severity="error"
+                action={
+                    <Button color="inherit"
+                        onClick={() => setRetry((value) => value + 1)}>
+                        Opnieuw
+                    </Button>
+                }
+            >
                 {loadError}
             </Alert>
         ) : (
-            <Stack direction="row" spacing={2} alignItems="center" role="status">
-                <CircularProgress size={24} /><Typography>Opname laden…</Typography>
+            <Stack direction="row" spacing={2} alignItems="center"
+                   role="status">
+                <CircularProgress size={24} />
+                <Typography>Opname laden…</Typography>
             </Stack>
         );
     }
 
     const item = data.recording;
-    const disabled = saving || blocked || !data.canSubmit;
+    const series = data.series;
+    const locked = busy || blocked;
+    const canRecord = Boolean(
+        series?.canApprove &&
+        data.pair &&
+        !data.pair.ambiguous
+    );
+
+    const filename = (
+        `${item.gloss}-ety-${item.pairNumber}.mp4`
+    );
+
+    const duration = (
+        `${Math.floor(seconds / 60).toString().padStart(2, "0")}:` +
+        `${(seconds % 60).toString().padStart(2, "0")}`
+    );
 
     return (
         <Stack spacing={2}>
-            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} alignItems="center" justifyContent="space-between">
-                <Typography component="h1" variant="h4" fontWeight={700}>Etymologie opnemen</Typography>
-                <Button href={data.urls.list} disabled={saving}>Terug naar opnamelijst</Button>
-            </Stack>
-            <EtymologySeriesNavigation
-                series={data.series}
-                csrfToken={data.csrfToken}
-                disabled={saving || blocked}
-                hasUnsavedVideo={Boolean(file)}
-            />
-            <Paper variant="outlined" sx={{ p: 2 }}>
-                <Stack spacing={1}>
-                    <Link href={item.detailUrl} variant="h6" fontWeight={700}>{item.gloss || "Zonder gloss"}</Link>
-                    <Typography variant="body2">Signbank-ID: {item.signbankId} · Paar: {item.pairNumber ?? "Nieuw"}</Typography>
-                    <Box><Chip label={item.statusLabel} variant="outlined" size="small" /></Box>
-                    <Typography variant="body2">Wie: {item.recordingBy || "Nog niet ingevuld"} · Datum: {item.recordingDate || "Ongepland"}</Typography>
-                    <Typography component="h2" variant="subtitle1" fontWeight={700}>Opnametekst</Typography>
-                    <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.text || "Geen opnametekst ingevuld."}</Typography>
-                    {item.remarks && <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.remarks}</Typography>}
-                </Stack>
-            </Paper>
+            <Typography component="h1" variant="h4" fontWeight={700}>
+                Etymologie opnemen
+            </Typography>
 
-            {loadError && <Alert severity="error">{loadError}</Alert>}
-            {notice && <Alert severity={notice.severity}>{notice.text}</Alert>}
-            {data.blockReason && <Alert severity="info">{data.blockReason}</Alert>}
-
-            <Button onClick={() => setRetry((value) => value + 1)} disabled={saving} sx={{ alignSelf: "flex-start" }}>Opnamestatus controleren</Button>
-
-            {data.canSubmit && (
-                <Paper component="form" variant="outlined" onSubmit={submit} sx={{ p: 2 }}>
+            {series && (
+                <Paper variant="outlined" sx={{ p: 2 }}>
                     <Stack spacing={2}>
-                        <Typography component="h2" variant="h6">Nieuwe video</Typography>
-                        <TextField select label="Videobron" value={source} disabled={disabled}
-                            onChange={(event) => { setSource(event.target.value); setFile(null); }}>
-                            <MenuItem value="upload">Video uploaden</MenuItem>
-                            <MenuItem value="webcam">Cameraopname</MenuItem>
-                        </TextField>
+                        <Typography component="h2" variant="h6">
+                            {series.name}
+                        </Typography>
 
-                        {source === "upload" && (
-                            <Button component="label" variant="outlined" disabled={disabled}>
-                                Videobestand kiezen
-                                <input type="file" accept="video/*" hidden disabled={disabled}
-                                    onChange={(event) => { chooseFile(event.target.files?.[0]); event.target.value = ""; }} />
-                            </Button>
-                        )}
+                        <Typography variant="body2">
+                            Opname {series.position} van {series.total}
+                        </Typography>
 
-                        {source === "webcam" && !file && !disabled && (
-                            <EtymologyCamera onRecorded={chooseFile} onCancel={() => setSource("upload")} />
-                        )}
+                        <Stack direction="row" useFlexGap
+                               flexWrap="wrap" spacing={2}>
+                            {[
+                                ["Totaal", series.total],
+                                ["Goedgekeurd", series.approved],
+                                ["Overgeslagen", series.skipped],
+                                ["Nog te gaan", series.remaining],
+                            ].map(([label, value]) => (
+                                <Box key={label} sx={{ minWidth: 110 }}>
+                                    <Typography variant="h5" fontWeight={700}>
+                                        {value}
+                                    </Typography>
+                                    <Typography variant="body2">
+                                        {label}
+                                    </Typography>
+                                </Box>
+                            ))}
+                        </Stack>
 
-                        {file && <Typography variant="body2">{file.name}</Typography>}
-                        {preview && <Box component="video" src={preview} controls playsInline sx={{ width: "100%", maxHeight: 420, bgcolor: "#000" }} />}
-                        {file && <Button disabled={disabled} onClick={() => setFile(null)}>Andere video / opnieuw opnemen</Button>}
+                        <LinearProgress
+                            variant="determinate"
+                            value={series.progressPercentage}
+                            aria-label="Voltooiing opnamereeks"
+                        />
 
-                        <Typography variant="body2" color="text.secondary">De video gaat eerst naar videocontrole. De bestaande Signbank-video blijft tot goedkeuring behouden.</Typography>
-                        <Button type="submit" variant="contained" disableElevation disabled={disabled || !file}>
-                            {saving ? "Video verwerken en indienen…" : "Indienen voor videocontrole"}
-                        </Button>
+                        <Typography variant="body2">
+                            {series.progressPercentage}% voltooid
+                        </Typography>
                     </Stack>
                 </Paper>
             )}
 
             <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography component="h2" variant="h6" sx={{ mb: 2 }}>Huidige video in Signbank</Typography>
-                <Stack spacing={2}>
-                    {(data.pair?.videos ?? []).filter((video) => video.text.trim()).map((video) => (
-                        <EtymologyPlayer key={`${video.id}:${video.text}`} url={video.text.trim()} resolveUrl={data.urls.vimeoPreview} />
-                    ))}
-                    {!(data.pair?.videos ?? []).some((video) => video.text.trim()) && <Typography>Geen video aanwezig.</Typography>}
+                <Stack spacing={1.5}>
+                    <Link href={item.detailUrl}
+                          variant="h5" fontWeight={700}>
+                        {item.gloss || "Zonder gloss"}
+                    </Link>
+
+                    <Typography variant="body2">
+                        Signbank-ID: {item.signbankId}
+                        {" · Paar: "}{item.pairNumber ?? "Nieuw"}
+                    </Typography>
+
+                    <Box>
+                        <Chip label={item.statusLabel}
+                              variant="outlined" size="small" />
+                    </Box>
+
+                    <Typography variant="body2">
+                        Wie: {item.recordingBy || "Niet ingevuld"}
+                        {" · Datum: "}{item.recordingDate || "Ongepland"}
+                    </Typography>
+
+                    <Typography component="h2" variant="h6">
+                        Opnametekst
+                    </Typography>
+
+                    <Typography sx={{
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
+                    }}>
+                        {item.text || "Geen opnametekst ingevuld."}
+                    </Typography>
+
+                    {item.remarks && (
+                        <Typography variant="body2"
+                                    sx={{ whiteSpace: "pre-wrap" }}>
+                            {item.remarks}
+                        </Typography>
+                    )}
+
+                    {item.pairNumber !== null && (
+                        <Stack direction="row" useFlexGap
+                               flexWrap="wrap" spacing={1}
+                               alignItems="center">
+                            <Typography component="code"
+                                sx={{
+                                    userSelect: "all",
+                                    overflowWrap: "anywhere",
+                                }}>
+                                {filename}
+                            </Typography>
+
+                            <Button size="small" onClick={copyFilename}>
+                                Bestandsnaam kopiëren
+                            </Button>
+                        </Stack>
+                    )}
                 </Stack>
             </Paper>
 
-            <Typography component="h2" variant="h6">Ingediende videopogingen</Typography>
-            {!data.attempts.length && <Typography>Nog geen video ingediend.</Typography>}
-            {data.attempts.map((attempt) => (
-                <Paper key={attempt.id} variant="outlined" sx={{ p: 2 }}>
-                    <Stack spacing={1}>
-                        <Box><Chip label={attempt.statusLabel} variant="outlined" /></Box>
-                        <Typography variant="caption">Ingediend: {dateFormat.format(new Date(attempt.uploadedAt))}</Typography>
-                        {attempt.videoUrl && <Box component="video" src={attempt.videoUrl} controls playsInline preload="metadata" sx={{ width: "100%", maxHeight: 360, bgcolor: "#000" }} />}
-                        {attempt.remarks && <Alert severity={attempt.status === "REJECTED" ? "warning" : "info"}>{attempt.remarks}</Alert>}
+            {loadError && (
+                <Alert severity="error">{loadError}</Alert>
+            )}
+
+            {notice && (
+                <Alert severity={notice.severity}>{notice.text}</Alert>
+            )}
+
+            {!series && (
+                <Alert severity="info">
+                    Open deze opname via Start opnamereeks of Hervatten
+                    om de opnamebediening te gebruiken.
+                </Alert>
+            )}
+
+            {data.blockReason && !canRecord && (
+                <Alert severity="info">{data.blockReason}</Alert>
+            )}
+
+            {series?.currentSkipped && (
+                <Alert severity="info">
+                    Deze opname is in deze reeks overgeslagen.
+                </Alert>
+            )}
+
+            {canRecord && (
+                <Paper variant="outlined" sx={{ p: 2 }}>
+                    <Stack spacing={2}>
+                        <Alert severity="info">
+                            Handmatige bediening: bedien de externe camera
+                            zelf. Deze knoppen sturen de camera nog niet aan.
+                        </Alert>
+
+                        {phase === "idle" && (
+                            <Stack direction="row" spacing={1}
+                                   useFlexGap flexWrap="wrap">
+                                <Button variant="contained"
+                                        disableElevation
+                                        disabled={locked}
+                                        onClick={startRecording}>
+                                    Start opname
+                                </Button>
+
+                                <Button variant="outlined"
+                                    disabled={locked}
+                                    onClick={() => {
+                                        setRemark("");
+                                        setNotice(null);
+                                        setRemarkOpen(true);
+                                    }}>
+                                    Overslaan met opmerking
+                                </Button>
+
+                                <Button
+                                    href={series.previousUrl || undefined}
+                                    disabled={locked || !series.previousUrl}>
+                                    Vorige in reeks
+                                </Button>
+
+                                <Button
+                                    disabled={locked}
+                                    onClick={() => act(series.stopUrl)}>
+                                    Opnamereeks beëindigen
+                                </Button>
+                            </Stack>
+                        )}
+
+                        {phase === "recording" && (
+                            <Stack direction="row" spacing={2}
+                                   alignItems="center">
+                                <Typography role="status"
+                                            variant="h5">
+                                    {duration}
+                                </Typography>
+
+                                <Button variant="contained"
+                                        color="error"
+                                        onClick={stopRecording}>
+                                    Stop opname
+                                </Button>
+                            </Stack>
+                        )}
+
+                        {phase === "review" && (
+                            <Stack spacing={1}>
+                                <Typography>
+                                    Opname gestopt · {duration}
+                                </Typography>
+
+                                <Stack direction="row" spacing={1}
+                                       useFlexGap flexWrap="wrap">
+                                    <Button
+                                        variant="contained"
+                                        disableElevation
+                                        disabled={locked}
+                                        onClick={approve}>
+                                        {busy
+                                            ? "Opslaan…"
+                                            : "Goedkeuren"}
+                                    </Button>
+
+                                    <Button
+                                        variant="outlined"
+                                        disabled={locked}
+                                        onClick={retryRecording}>
+                                        Opnieuw
+                                    </Button>
+                                </Stack>
+
+                                <Typography variant="body2"
+                                            color="text.secondary">
+                                    Goedkeuren verwerkt de reeksregel.
+                                    Het videobestand wordt later via
+                                    bulk-upload toegevoegd.
+                                </Typography>
+                            </Stack>
+                        )}
                     </Stack>
                 </Paper>
-            ))}
+            )}
+
+            {series && !canRecord && (
+                <Stack direction="row" spacing={1}
+                       useFlexGap flexWrap="wrap">
+                    <Button
+                        href={series.previousUrl || undefined}
+                        disabled={locked || !series.previousUrl}>
+                        Vorige in reeks
+                    </Button>
+
+                    {series.nextPendingUrl && (
+                        <Button variant="contained"
+                                disableElevation
+                                href={series.nextPendingUrl}
+                                disabled={locked}>
+                            Verder met reeks
+                        </Button>
+                    )}
+
+                    <Button href={series.reportUrl} disabled={locked}>
+                        Reeksoverzicht
+                    </Button>
+
+                    {series.canStop && (
+                        <Button disabled={locked}
+                            onClick={() => act(series.stopUrl)}>
+                            Opnamereeks beëindigen
+                        </Button>
+                    )}
+                </Stack>
+            )}
+
+            {phase === "idle" && (
+                <Stack direction="row" spacing={1}
+                       useFlexGap flexWrap="wrap">
+                    <Button href={data.urls.list} disabled={busy}>
+                        Terug naar opnamelijst
+                    </Button>
+
+                    <Button disabled={busy}
+                        onClick={() => setRetry((value) => value + 1)}>
+                        Status vernieuwen
+                    </Button>
+                </Stack>
+            )}
+
+            <Paper variant="outlined" sx={{ p: 2 }}>
+                <Typography component="h2" variant="h6"
+                            sx={{ mb: 2 }}>
+                    Huidige etymologievideo
+                </Typography>
+
+                <Stack spacing={2}>
+                    {(data.pair?.videos ?? [])
+                        .filter((video) => video.text.trim())
+                        .map((video) => (
+                            <EtymologyPlayer
+                                key={`${video.id}:${video.text}`}
+                                url={video.text.trim()}
+                                resolveUrl={data.urls.vimeoPreview}
+                            />
+                        ))}
+
+                    {!(data.pair?.videos ?? [])
+                        .some((video) => video.text.trim()) && (
+                            <Typography>Geen video aanwezig.</Typography>
+                        )}
+                </Stack>
+            </Paper>
+
+            <Dialog
+                open={remarkOpen}
+                onClose={() => {
+                    if (!busy) setRemarkOpen(false);
+                }}
+                disableEscapeKeyDown={busy}
+                fullWidth
+                maxWidth="sm"
+            >
+                <Box component="form" onSubmit={skip}>
+                    <DialogTitle>Overslaan met opmerking</DialogTitle>
+
+                    <DialogContent dividers>
+                        <Stack spacing={2}>
+                            {notice?.severity === "error" && (
+                                <Alert severity="error">
+                                    {notice.text}
+                                </Alert>
+                            )}
+
+                            <TextField
+                                label="Opmerking"
+                                value={remark}
+                                onChange={(event) =>
+                                    setRemark(event.target.value)
+                                }
+                                multiline
+                                minRows={4}
+                                fullWidth
+                                required
+                                disabled={locked}
+                                slotProps={{
+                                    htmlInput: { maxLength: 5000 },
+                                }}
+                            />
+                        </Stack>
+                    </DialogContent>
+
+                    <DialogActions>
+                        <Button
+                            disabled={busy}
+                            onClick={() => setRemarkOpen(false)}>
+                            Annuleren
+                        </Button>
+
+                        <Button type="submit"
+                                variant="contained"
+                                disableElevation
+                                disabled={locked || !remark.trim()}>
+                            Opslaan en volgende
+                        </Button>
+                    </DialogActions>
+                </Box>
+            </Dialog>
         </Stack>
     );
 }

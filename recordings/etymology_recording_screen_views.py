@@ -65,6 +65,11 @@ def etymology_recording_screen_data(request, recording_id):
         reason = "Het paar ontbreekt of de koppeling moet worden nagekeken."
     elif awaiting_review or item.status == "REVIEW":
         reason = "Er staat al een video voor deze opname op controle."
+    elif item.status == "CAPTURED":
+        reason = (
+            "De opname is gemaakt en goedgekeurd in de reeks. "
+            "Het videobestand wacht op bulk-upload."
+        )
     elif item.status not in {"UNPLANNED", "PLANNED"}:
         reason = "Deze opname is voltooid. Plan een heropname via de etymologielijst."
 
