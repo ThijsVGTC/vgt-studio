@@ -2874,12 +2874,14 @@ def signbank_add_to_recordings(request):
                 item.gloss_id = entry.gloss
                 item.recording_workflow_status = "TODO"
                 item.review_status = ""
+                item.recording_date = ""
 
                 item.save(update_fields=[
                     "signbank_entry",
                     "gloss_id",
                     "recording_workflow_status",
                     "review_status",
+                    "recording_date",
                 ])
 
                 replanned_count += 1
