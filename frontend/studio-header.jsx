@@ -142,122 +142,234 @@ function StudioHeader() {
 
     return (
         <ThemeProvider theme={theme}>
-            <AppBar position="static" elevation={0} sx={{ bgcolor: reading ? "#000000" : "#313f69" }}>
+                        <AppBar
+                position="static"
+                elevation={0}
+                sx={{ bgcolor: reading ? "#000000" : "#313f69" }}
+            >
                 <Toolbar
                     disableGutters
                     sx={{
-                        position: "relative",
-                        flexDirection: "column",
-                        alignItems: "stretch",
-                        justifyContent: "center",
-                        gap: 0.5,
+                        flexDirection: "row",
+                        alignItems: "center",
                         py: 1,
+                        minHeight: 72,
                     }}
                 >
-                    <Box className="container" sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        flexWrap: "wrap",
-                        gap: 1,
-                    }}>
-                        <Button href={links.home} color="inherit" sx={{ fontWeight: 700 }}>
+                    <Box
+                        className="container"
+                        sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: 1.5,
+                        }}
+                    >
+                        <Button
+                            href={links.home}
+                            color="inherit"
+                            sx={{
+                                fontWeight: 700,
+                                flexShrink: 0,
+                                whiteSpace: "nowrap",
+                            }}
+                        >
                             VGT STUDIO
                         </Button>
 
-                        <Box sx={{
-                            ml: "auto",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "flex-end",
-                            flexWrap: { xs: "wrap", md: "nowrap" },
-                            gap: 0.5,
-                        }}>
-                            <Box component="nav" aria-label="Hoofdnavigatie"
-                                sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                                <NavMenu label="Signbank" active={signbankActive} items={[
-                                    ["Signbank", links.signbank, view === "signbank_list"],
-                                    ["Etymologie", links.etymology, view === "signbank_etymology_list"],
-                                    ["Stats", links.stats, view === "signbank_stats"],
-                                ]} />
-                                <NavMenu label="Opnames"
-                                        active={!signbankActive && !gebarometerActive}
-                                        items={[
-                                    ["Opnames", links.recordings, view === "recording_list"],
-                                    ["Etymologie", links.etymologyRecordings, view === "etymology_recording_list"],
-                                    ["Bulk-upload etymologie", links.etymologyBulkUpload, view === "etymology_bulk_upload"],
-                                    ["Opnamereeksen", links.series, view === "recording_series_list"],
-                                    ["Videocontrole", links.review, view === "video_review_overview"],
-                                    ["Signbank Export", links.export, view === "signbank_export_preview"],
-                                ]} />
-                                <Button href={links.gebarometer} color="inherit"
-                                        aria-current={view === "gebarometer:overview" ? "page" : undefined}
-                                        sx={{ bgcolor: gebarometerActive ? "rgba(255,255,255,.18)" : undefined }}>
+                        <Box
+                            sx={{
+                                ml: "auto",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "flex-end",
+                                flexWrap: "wrap",
+                                gap: 1,
+                            }}
+                        >
+                            <Box
+                                component="nav"
+                                aria-label="Hoofdnavigatie"
+                                sx={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    flexWrap: "wrap",
+                                    gap: 0.5,
+                                }}
+                            >
+                                <NavMenu
+                                    label="Signbank"
+                                    active={signbankActive}
+                                    items={[
+                                        [
+                                            "Signbank",
+                                            links.signbank,
+                                            view === "signbank_list",
+                                        ],
+                                        [
+                                            "Etymologie",
+                                            links.etymology,
+                                            view === "signbank_etymology_list",
+                                        ],
+                                        [
+                                            "Stats",
+                                            links.stats,
+                                            view === "signbank_stats",
+                                        ],
+                                    ]}
+                                />
+
+                                <NavMenu
+                                    label="Opnames"
+                                    active={!signbankActive && !gebarometerActive}
+                                    items={[
+                                        [
+                                            "Opnames",
+                                            links.recordings,
+                                            view === "recording_list",
+                                        ],
+                                        [
+                                            "Etymologie",
+                                            links.etymologyRecordings,
+                                            view === "etymology_recording_list",
+                                        ],
+                                        [
+                                            "Bulk-upload etymologie",
+                                            links.etymologyBulkUpload,
+                                            view === "etymology_bulk_upload",
+                                        ],
+                                        [
+                                            "Opnamereeksen",
+                                            links.series,
+                                            view === "recording_series_list",
+                                        ],
+                                        [
+                                            "Videocontrole",
+                                            links.review,
+                                            view === "video_review_overview",
+                                        ],
+                                        [
+                                            "Signbank Export",
+                                            links.export,
+                                            view === "signbank_export_preview",
+                                        ],
+                                    ]}
+                                />
+
+                                <Button
+                                    href={links.gebarometer}
+                                    color="inherit"
+                                    aria-current={
+                                        view === "gebarometer:overview"
+                                            ? "page"
+                                            : undefined
+                                    }
+                                    sx={{
+                                        whiteSpace: "nowrap",
+                                        bgcolor: gebarometerActive
+                                            ? "rgba(255,255,255,.18)"
+                                            : undefined,
+                                    }}
+                                >
                                     Gebarometer
                                 </Button>
                             </Box>
 
-                            <Tooltip title={themeLabel}>
-                                <IconButton color="inherit" aria-label={themeLabel}
-                                            sx={iconSx} onClick={() => setDark(!dark)}>
-                                    {dark ? <LightModeOutlined /> : <DarkModeOutlined />}
-                                </IconButton>
-                            </Tooltip>
-
-                            <Tooltip title={reading ? "Hoog contrast uitschakelen" : "Hoog contrast inschakelen"}>
-                                <IconButton color="inherit" aria-label="Leesmodus"
-                                            aria-pressed={reading} sx={{
-                                                ...iconSx,
-                                                ...(reading && {
-                                                    bgcolor: "#FFE500",
-                                                    color: "#000000",
-                                                    "&:hover": { bgcolor: "#FFF36A" },
-                                                }),
-                                            }}
-                                            onClick={() => setReading(!reading)}>
-                                    {reading ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
-                                </IconButton>
-                            </Tooltip>
-                                                        <Box
-                                role="group"
-                                aria-label="Account"
+                            <Box
                                 sx={{
                                     display: "flex",
                                     alignItems: "center",
+                                    flexWrap: "nowrap",
                                     flexShrink: 0,
-                                    gap: 1,
-                                    ml: 1,
-                                    pl: 1.5,
+                                    gap: 0.5,
                                     whiteSpace: "nowrap",
-                                    borderLeft:
-                                        "1px solid rgba(255,255,255,.35)",
                                 }}
                             >
-                                <StudioNotifications
-                                    dataUrl={links.notificationsUrl}
-                                    username={displayUsername}
-                                />
+                                <Tooltip title={themeLabel}>
+                                    <IconButton
+                                        color="inherit"
+                                        aria-label={themeLabel}
+                                        sx={iconSx}
+                                        onClick={() => setDark(!dark)}
+                                    >
+                                        {dark
+                                            ? <LightModeOutlined />
+                                            : <DarkModeOutlined />}
+                                    </IconButton>
+                                </Tooltip>
 
-                                <Button
-                                    type="submit"
-                                    form="studio-react-logout"
-                                    variant="contained"
-                                    disableElevation
-                                    size="small"
+                                <Tooltip
+                                    title={
+                                        reading
+                                            ? "Hoog contrast uitschakelen"
+                                            : "Hoog contrast inschakelen"
+                                    }
+                                >
+                                    <IconButton
+                                        color="inherit"
+                                        aria-label="Leesmodus"
+                                        aria-pressed={reading}
+                                        onClick={() => setReading(!reading)}
+                                        sx={{
+                                            ...iconSx,
+                                            ...(reading && {
+                                                bgcolor: "#FFE500",
+                                                color: "#000000",
+                                                "&:hover": {
+                                                    bgcolor: "#FFF36A",
+                                                },
+                                            }),
+                                        }}
+                                    >
+                                        {reading
+                                            ? <VisibilityOffOutlined />
+                                            : <VisibilityOutlined />}
+                                    </IconButton>
+                                </Tooltip>
+
+                                <Box
+                                    role="group"
+                                    aria-label="Account"
                                     sx={{
-                                        bgcolor: reading
-                                            ? "#FFE500"
-                                            : "#6379AB",
-                                        color: reading ? "#000" : "#fff",
-                                        "&:hover": {
-                                            bgcolor: reading
-                                                ? "#FFF36A"
-                                                : "#7287B8",
-                                        },
+                                        display: "flex",
+                                        alignItems: "center",
+                                        flexWrap: "nowrap",
+                                        flexShrink: 0,
+                                        gap: 1,
+                                        ml: 0.5,
+                                        pl: 1,
+                                        borderLeft:
+                                            "1px solid rgba(255,255,255,.35)",
                                     }}
                                 >
-                                    Uitloggen
-                                </Button>
+                                    <StudioNotifications
+                                        dataUrl={links.notificationsUrl}
+                                        username={displayUsername}
+                                    />
+
+                                    <Button
+                                        type="submit"
+                                        form="studio-react-logout"
+                                        variant="contained"
+                                        disableElevation
+                                        size="small"
+                                        sx={{
+                                            whiteSpace: "nowrap",
+                                            bgcolor: reading
+                                                ? "#FFE500"
+                                                : "#6379AB",
+                                            color: reading ? "#000" : "#fff",
+                                            "&:hover": {
+                                                bgcolor: reading
+                                                    ? "#FFF36A"
+                                                    : "#7287B8",
+                                            },
+                                        }}
+                                    >
+                                        Uitloggen
+                                    </Button>
+                                </Box>
                             </Box>
                         </Box>
                     </Box>

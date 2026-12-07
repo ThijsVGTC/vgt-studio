@@ -111,7 +111,10 @@
         {% csrf_token %}
     </form>
 
-    <script type="module" src="{% static 'recordings/js/studio-header.js' %}"></script>
+    <script
+        type="module"
+        src="{% static 'recordings/js/studio-header.js' %}?v=header-inline-2"
+    ></script>
     {% endif %}
     {% endblock %}
     <main class="site-main">
