@@ -3062,7 +3062,12 @@ def bulk_update_recordings(request):
             if review == "OPNAME_AFGEKEURD"
             else "TODO"
         )
-
+    # Een gekozen opnamedatum plant de opname opnieuw in.
+    # Een expliciet gekozen opnamestatus blijft leidend.
+    if updates.get("recording_date") and review == "__KEEP__":
+        updates["review_status"] = ""
+        updates["recording_workflow_status"] = "TODO"
+        
     if not updates:
         messages.info(
             request,
