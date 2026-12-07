@@ -83,6 +83,11 @@ def etymology_recording_data(request):
         )
 
         rows.append({
+            "updatedAt": item.updated_at.isoformat(),
+            "planUrl": reverse(
+                "etymology_recording_update_plan",
+                kwargs={"recording_id": item.pk},
+            ),
             "id": item.pk,
             "signbankId": entry.signbank_id,
             "gloss": entry.gloss,

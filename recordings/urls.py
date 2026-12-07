@@ -12,7 +12,10 @@ from .notification_views import (
     notification_mark_read,
 )
 from .etymology_status_views import etymology_update_status
-from .etymology_recording_views import add_etymology_recordings
+from .etymology_recording_views import (
+    add_etymology_recordings,
+    update_etymology_recording_plan,
+)
 from .etymology_recording_list_views import (
     etymology_recording_list,
     etymology_recording_data,
@@ -57,6 +60,7 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="signbank_list"), name="studio_home"),
     path("opnames/", views.recording_list, name="recording_list"),
     path("opnames/data/",recording_list_data,name="recording_list_data",),
+    path("opnames/etymologie/<int:recording_id>/planning/",update_etymology_recording_plan,name="etymology_recording_update_plan",),
     path("bulk-update/",views.bulk_update_recordings,name="bulk_update_recordings"),
     path("bulk-video-upload/",views.bulk_video_upload,name="bulk_video_upload"),
     path("video-controle/",views.video_review_overview,name="video_review_overview",),

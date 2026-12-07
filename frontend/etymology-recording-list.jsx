@@ -6,8 +6,13 @@ import {
     TextField, Typography,
 } from "@mui/material";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
+import {
+    EtymologyRecordingPlanDialog,
+} from "./etymology-recording-plan-dialog.jsx";
 
 export function EtymologyRecordingList({ dataUrl, listUrl }) {
+    const [planningRow, setPlanningRow] = useState(null);
+    const [planNotice, setPlanNotice] = useState("");
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
@@ -195,6 +200,9 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                     <Button href={listUrl}>Wissen</Button>
                 </Stack>
             </Paper>
+                        {planNotice && (
+                <Alert severity="success">{planNotice}</Alert>
+            )}
 
             <TableContainer component={Paper} variant="outlined">
                 <Table aria-label="Etymologieopnames"
@@ -208,6 +216,7 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                             <TableCell>Opnamedatum</TableCell>
                             <TableCell>Status</TableCell>
                             <TableCell>Opmerkingen</TableCell>
+                            <TableCell>Actie</TableCell>
                         </TableRow>
                     </TableHead>
 
@@ -289,12 +298,29 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                                         {row.remarks || "—"}
                                     </Typography>
                                 </TableCell>
+                                <TableCell>
+                                    {data.canEdit && (
+                                        <Button
+                                            variant="outlined"
+                                            size="small"
+                                            disabled={
+                                                loading ||
+                                                !["UNPLANNED", "PLANNED"]
+                                                    .includes(row.status)
+                                            }
+                                            onClick={() => setPlanningRow(row)}
+                                            sx={{ textTransform: "none" }}
+                                        >
+                                            Planning wijzigen
+                                        </Button>
+                                    )}
+                                </TableCell>
                             </TableRow>
                         ))}
 
                         {data.rows.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={7}>
+                                <TableCell colSpan={8}>
                                     Geen etymologieopnames gevonden.
                                 </TableCell>
                             </TableRow>
@@ -331,6 +357,20 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                     </Typography>
                 )}
             </Box>
+            {planningRow && (
+                <EtymologyRecordingPlanDialog
+                    key={planningRow.id}
+                    row={planningRow}
+                    csrfToken={data.csrfToken}
+                    onClose={() => setPlanningRow(null)}
+                    onSaved={(message) => {
+                        setPlanningRow(null);
+                        setPlanNotice(message);
+                        setPage(1);
+                        setRetry((value) => value + 1);
+                    }}
+                />
+            )}
         </Stack>
     );
 }

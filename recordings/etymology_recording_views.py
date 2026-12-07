@@ -1,5 +1,9 @@
 import json
 
+from datetime import date
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
@@ -148,4 +152,102 @@ def add_etymology_recordings(request):
             f"{added} etymologiepaar(en) toegevoegd. "
             f"{existing} stonden al in de actieve opnamelijst."
         ),
+    })
+
+@login_required
+@require_POST
+@csrf_protect
+def update_etymology_recording_plan(request, recording_id):
+    if not can_edit_signbank(request.user):
+        return JsonResponse(
+            {"success": False, "error": "Je mag de planning niet wijzigen."},
+            status=403,
+        )
+
+    name = request.POST.get("recording_by", "").strip()
+    raw_date = request.POST.get("recording_date", "").strip()
+
+    try:
+        expected = parse_datetime(
+            request.POST.get("expected_updated_at", "")
+        )
+
+        if expected is None or timezone.is_naive(expected):
+            raise ValueError
+
+        if raw_date and len(raw_date) != 10:
+            raise ValueError
+
+        planned_date = date.fromisoformat(raw_date) if raw_date else None
+
+        if len(name) > 255:
+            raise ValueError
+
+    except (ValueError, TypeError):
+        return JsonResponse(
+            {
+                "success": False,
+                "error": "Controleer de naam en datum. Vernieuw zo nodig de lijst.",
+            },
+            status=400,
+        )
+
+    with transaction.atomic():
+        item = get_object_or_404(
+            EtymologyRecording.objects.select_for_update(),
+            pk=recording_id,
+        )
+
+        if item.status not in {"UNPLANNED", "PLANNED"}:
+            return JsonResponse(
+                {
+                    "success": False,
+                    "error": (
+                        "Deze opname wacht op videocontrole of is voltooid. "
+                        "De planning kan niet meer worden gewijzigd."
+                    ),
+                },
+                status=409,
+            )
+
+        new_status = (
+            EtymologyRecording.Status.PLANNED
+            if planned_date
+            else EtymologyRecording.Status.UNPLANNED
+        )
+        now = timezone.now()
+
+        updated = EtymologyRecording.objects.filter(
+            pk=item.pk,
+            updated_at=expected,
+            status__in=["UNPLANNED", "PLANNED"],
+        ).update(
+            recording_by=name,
+            recording_date=planned_date,
+            status=new_status,
+            updated_at=now,
+        )
+
+        if not updated:
+            return JsonResponse(
+                {
+                    "success": False,
+                    "error": (
+                        "Deze opname is inmiddels gewijzigd. "
+                        "Vernieuw de lijst en probeer opnieuw."
+                    ),
+                },
+                status=409,
+            )
+
+        EtymologyPairWorkflow.objects.filter(
+            pk=item.workflow_id,
+        ).update(
+            status=EtymologyPairWorkflow.Status.QUEUED,
+            updated_at=now,
+        )
+
+    return JsonResponse({
+        "success": True,
+        "message": "Naam en opnameplanning opgeslagen.",
     })
