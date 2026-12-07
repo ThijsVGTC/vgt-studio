@@ -278,6 +278,20 @@ export function SignbankListControls({ data, listUrl, totalCount, highContrast }
         window.location.assign(url.href);
     }
 
+    function exportUrl(format) {
+        const list = new URL(listUrl, window.location.href);
+        const target = new URL(
+            `${list.pathname.replace(/\/$/, "")}/lijst-export/`,
+            list.origin
+        );
+
+        target.search = window.location.search;
+        target.searchParams.delete("page");
+        target.searchParams.set("export_format", format);
+
+        return target.href;
+    }
+
     const primarySx = {
         bgcolor: highContrast ? "#ffe500" : "#313f69",
         color: "#261511",
@@ -300,6 +314,24 @@ export function SignbankListControls({ data, listUrl, totalCount, highContrast }
                         <strong>{formatNumber.format(data.filteredCount)} resultaten</strong>
                         {" / "}{formatNumber.format(totalCount)} totaal
                     </Typography>
+
+                    <Button
+                        component="a"
+                        href={exportUrl("json")}
+                        variant="outlined"
+                        sx={{ textTransform: "none" }}
+                    >
+                        Export JSON
+                    </Button>
+
+                    <Button
+                        component="a"
+                        href={exportUrl("csv")}
+                        variant="outlined"
+                        sx={{ textTransform: "none" }}
+                    >
+                        Export CSV
+                    </Button>
 
                     {data.canCreate && (
                         <Button type="button" data-signbank-create

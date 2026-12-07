@@ -5,9 +5,11 @@ from .signbank_deletion import delete_signbank_entry
 from .etymology_views import (save_etymology,delete_etymology,vimeo_preview,)
 from .etymology_pair_views import (etymology_pairs,save_etymology_pair_view,delete_etymology_pair_view)
 from .recording_list_views import recording_list_data
+from .signbank_list_export import signbank_list_export
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
+    path("signbank/lijst-export/",signbank_list_export,name="signbank_list_export",),
     path("signbank/<int:signbank_id>/row/", views.signbank_list_row, name="signbank_list_row"),
     path("signbank/<int:signbank_id>/",views.signbank_detail,name="signbank_detail",),
     path("signbank/<int:signbank_id>/gloss-wijzigen/", views.signbank_update_gloss, name="signbank_update_gloss"),
