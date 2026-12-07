@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
     Alert, Box, Button, Chip, CircularProgress, Link,
-    MenuItem, Pagination, Paper, Stack, Table,
+    MenuItem, Paper, Stack, Table,
     TableBody, TableCell, TableContainer, TableHead,
     TableRow, TableSortLabel, TextField, Typography,
 } from "@mui/material";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
+
 
 const numberFormat = new Intl.NumberFormat("nl-BE");
 
@@ -32,6 +33,121 @@ export function EtymologyList({ dataUrl, listUrl }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [requestedPage, setRequestedPage] = useState(() => {
+        const value = Number(
+            new URLSearchParams(window.location.search).get("page")
+        );
+        return Number.isInteger(value) && value > 0 ? value : 1;
+    });
+
+    const firstPage = useRef(requestedPage);
+    const loadMoreRef = useRef(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const target = new URL(dataUrl, window.location.href);
+        target.search = window.location.search;
+        target.searchParams.set("page", String(requestedPage));
+
+        setError("");
+        setLoading(true);
+
+        async function load() {
+            try {
+                const response = await fetch(target.href, {
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { Accept: "application/json" },
+                    signal: controller.signal,
+                });
+
+                if (
+                    !response.ok ||
+                    !response.headers.get("content-type")
+                        ?.includes("application/json")
+                ) {
+                    throw new Error(
+                        "Etymologie ophalen mislukt. " +
+                        "Controleer of je nog aangemeld bent."
+                    );
+                }
+
+                const result = await response.json();
+
+                if (!Array.isArray(result.rows)) {
+                    throw new Error("Onvolledige lijstgegevens ontvangen.");
+                }
+
+                if (controller.signal.aborted) return;
+
+                setData((previous) => {
+                    if (!previous || requestedPage === firstPage.current) {
+                        return result;
+                    }
+
+                    const rows = new Map(
+                        previous.rows.map((row) => [
+                            `${row.signbank_id}:${row.pair_number}`,
+                            row,
+                        ])
+                    );
+
+                    for (const row of result.rows) {
+                        rows.set(
+                            `${row.signbank_id}:${row.pair_number}`,
+                            row
+                        );
+                    }
+
+                    return {
+                        ...result,
+                        rows: [...rows.values()],
+                    };
+                });
+            } catch (failure) {
+                if (!controller.signal.aborted) {
+                    setError(
+                        failure.message || "Etymologie ophalen mislukt."
+                    );
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        load();
+        return () => controller.abort();
+    }, [dataUrl, requestedPage, retry]);
+
+    useEffect(() => {
+        const target = loadMoreRef.current;
+
+        if (
+            !target ||
+            !data ||
+            loading ||
+            error ||
+            data.page >= data.pageCount ||
+            !("IntersectionObserver" in window)
+        ) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setRequestedPage(data.page + 1);
+                }
+            },
+            { rootMargin: "400px" }
+        );
+
+        observer.observe(target);
+        return () => observer.disconnect();
+    }, [data, loading, error]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -83,13 +199,6 @@ export function EtymologyList({ dataUrl, listUrl }) {
         return () => controller.abort();
     }, [dataUrl, retry]);
 
-    function pageUrl(page) {
-        const target = new URL(listUrl, window.location.href);
-        target.search = window.location.search;
-        target.searchParams.set("page", String(page));
-        return target.href;
-    }
-
     function changeSort(field) {
         const target = new URL(listUrl, window.location.href);
         target.search = window.location.search;
@@ -134,7 +243,7 @@ export function EtymologyList({ dataUrl, listUrl }) {
         );
     }
 
-    if (error) {
+    if (error && !data) {
         return (
             <Alert
                 severity="error"
@@ -359,15 +468,61 @@ export function EtymologyList({ dataUrl, listUrl }) {
                 </Table>
             </TableContainer>
 
-            <Box sx={{ display: "flex", justifyContent: "center" }}>
-                <Pagination
-                    count={data.pageCount}
-                    page={data.page}
-                    onChange={(_, page) => {
-                        window.location.assign(pageUrl(page));
-                    }}
-                    color="primary"
-                />
+            <Box
+                ref={loadMoreRef}
+                sx={{
+                    minHeight: 72,
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    py: 2,
+                }}
+            >
+                <Stack spacing={1} alignItems="center">
+                    {loading && (
+                        <Stack direction="row" spacing={1}
+                               alignItems="center" role="status">
+                            <CircularProgress size={22} />
+                            <Typography variant="body2">
+                                Meer etymologie laden…
+                            </Typography>
+                        </Stack>
+                    )}
+
+                    {error && (
+                        <Alert
+                            severity="error"
+                            action={
+                                <Button
+                                    color="inherit"
+                                    onClick={() =>
+                                        setRetry((value) => value + 1)
+                                    }
+                                >
+                                    Opnieuw
+                                </Button>
+                            }
+                        >
+                            {error}
+                        </Alert>
+                    )}
+
+                    {!loading && !error && data.page < data.pageCount && (
+                        <Button
+                            variant="outlined"
+                            onClick={() => setRequestedPage(data.page + 1)}
+                        >
+                            Meer laden
+                        </Button>
+                    )}
+
+                    {!loading && data.page >= data.pageCount && (
+                        <Typography variant="body2" color="text.secondary">
+                            Alle {numberFormat.format(data.filteredCount)}
+                            {" resultaten geladen"}
+                        </Typography>
+                    )}
+                </Stack>
             </Box>
         </Stack>
     );
