@@ -17,6 +17,7 @@ import { SignbankEditDialog } from "./signbank-edit-dialog.jsx";
 import { RecordingList } from "./recording-list.jsx";
 import { EtymologyList } from "./etymology-list.jsx";
 import { StudioNotifications } from "./studio-notifications.jsx";
+import { EtymologyRecordingList } from "./etymology-recording-list.jsx";
 
 const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
@@ -130,6 +131,7 @@ function StudioHeader() {
     const signbankTable = document.getElementById("signbank-react-table");
     const signbankDetail = document.getElementById("signbank-react-detail");
     const recordingList = document.getElementById("recordings-react-list");
+    const etymologyRecordings = document.getElementById("etymology-recordings-react-list");
     const etymologyList = document.getElementById("etymology-react-list");
 
     return (
@@ -176,6 +178,7 @@ function StudioHeader() {
                                         active={!signbankActive && !gebarometerActive}
                                         items={[
                                     ["Opnames", links.recordings, view === "recording_list"],
+                                    ["Etymologie", links.etymologyRecordings, view === "etymology_recording_list"],
                                     ["Opnamereeksen", links.series, view === "recording_series_list"],
                                     ["Videocontrole", links.review, view === "video_review_overview"],
                                     ["Signbank Export", links.export, view === "signbank_export_preview"],
@@ -287,6 +290,14 @@ function StudioHeader() {
                     listUrl={etymologyList.dataset.listUrl}
                 />,
                 etymologyList
+            )}
+
+            {etymologyRecordings && createPortal(
+                <EtymologyRecordingList
+                    dataUrl={etymologyRecordings.dataset.apiUrl}
+                    listUrl={etymologyRecordings.dataset.listUrl}
+                />,
+                etymologyRecordings
             )}
 
             {recordingList && createPortal(

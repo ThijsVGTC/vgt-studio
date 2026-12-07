@@ -1,0 +1,11 @@
+{% extends "recordings/base.html" %}
+
+{% block title %}Opnames Etymologie | VGT Studio{% endblock %}
+
+{% block content %}
+<div
+    id="etymology-recordings-react-list"
+    data-api-url="{% url 'etymology_recording_data' %}"
+    data-list-url="{% url 'etymology_recording_list' %}"
+></div>
+{% endblock %}

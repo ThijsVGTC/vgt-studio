@@ -1,0 +1,336 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+    Alert, Box, Button, Chip, CircularProgress, Link,
+    Paper, Stack, Tab, Table, TableBody, TableCell,
+    TableContainer, TableHead, TableRow, Tabs,
+    TextField, Typography,
+} from "@mui/material";
+import { EtymologyPlayer } from "./etymology-pairs.jsx";
+
+export function EtymologyRecordingList({ dataUrl, listUrl }) {
+    const [data, setData] = useState(null);
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [page, setPage] = useState(1);
+    const [retry, setRetry] = useState(0);
+    const loadMoreRef = useRef(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const target = new URL(dataUrl, window.location.href);
+        target.search = window.location.search;
+        target.searchParams.set("page", String(page));
+
+        setLoading(true);
+        setError("");
+
+        async function load() {
+            try {
+                const response = await fetch(target.href, {
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { Accept: "application/json" },
+                    signal: controller.signal,
+                });
+
+                if (
+                    !response.ok ||
+                    !response.headers.get("content-type")
+                        ?.includes("application/json")
+                ) {
+                    throw new Error(
+                        "Etymologieopnames ophalen mislukt. " +
+                        "Controleer of je nog aangemeld bent."
+                    );
+                }
+
+                const result = await response.json();
+
+                if (!Array.isArray(result.rows)) {
+                    throw new Error("Onvolledige lijstgegevens ontvangen.");
+                }
+
+                if (controller.signal.aborted) return;
+
+                setData((previous) => {
+                    if (!previous || page === 1) return result;
+
+                    const rows = new Map(
+                        previous.rows.map((row) => [row.id, row])
+                    );
+
+                    for (const row of result.rows) {
+                        rows.set(row.id, row);
+                    }
+
+                    return {
+                        ...result,
+                        rows: [...rows.values()],
+                    };
+                });
+            } catch (failure) {
+                if (!controller.signal.aborted) {
+                    setError(
+                        failure.message || "Opnames ophalen mislukt."
+                    );
+                }
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+
+        load();
+        return () => controller.abort();
+    }, [dataUrl, page, retry]);
+
+    useEffect(() => {
+        const target = loadMoreRef.current;
+
+        if (
+            !target || !data || loading || error ||
+            data.page >= data.pageCount ||
+            !("IntersectionObserver" in window)
+        ) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) setPage(data.page + 1);
+            },
+            { rootMargin: "400px" }
+        );
+
+        observer.observe(target);
+        return () => observer.disconnect();
+    }, [data, loading, error]);
+
+    function changeTab(tab) {
+        const target = new URL(listUrl, window.location.href);
+        target.search = window.location.search;
+        target.searchParams.set("tab", tab);
+        target.searchParams.delete("page");
+        window.location.assign(target.href);
+    }
+
+    function search(event) {
+        event.preventDefault();
+
+        const fields = new FormData(event.currentTarget);
+        const target = new URL(listUrl, window.location.href);
+        const query = String(fields.get("q") || "").trim();
+
+        target.searchParams.set("tab", data.tab);
+        if (query) target.searchParams.set("q", query);
+
+        window.location.assign(target.href);
+    }
+
+    if (!data) {
+        return error ? (
+            <Alert severity="error"
+                action={
+                    <Button color="inherit"
+                        onClick={() => setRetry((value) => value + 1)}>
+                        Opnieuw
+                    </Button>
+                }>
+                {error}
+            </Alert>
+        ) : (
+            <Stack direction="row" spacing={2} alignItems="center"
+                   role="status" sx={{ py: 3 }}>
+                <CircularProgress size={24} />
+                <Typography>Etymologieopnames laden…</Typography>
+            </Stack>
+        );
+    }
+
+    return (
+        <Stack spacing={2}>
+            <Stack direction="row" useFlexGap flexWrap="wrap"
+                   justifyContent="space-between"
+                   alignItems="center" spacing={1}>
+                <Typography component="h1" variant="h4" fontWeight={700}>
+                    Opnames Etymologie
+                </Typography>
+                <Typography variant="body2">
+                    <strong>{data.filteredCount} resultaten</strong>
+                    {" / "}{data.totalCount} totaal
+                </Typography>
+            </Stack>
+
+            <Paper variant="outlined">
+                <Tabs
+                    value={data.tab}
+                    onChange={(_, value) => changeTab(value)}
+                    variant="scrollable"
+                    scrollButtons="auto"
+                    aria-label="Status etymologieopnames"
+                >
+                    {data.tabs.map((tab) => (
+                        <Tab key={tab.value} value={tab.value}
+                             label={`${tab.label} (${tab.count})`}
+                             sx={{ textTransform: "none" }} />
+                    ))}
+                </Tabs>
+            </Paper>
+
+            <Paper component="form" variant="outlined"
+                   onSubmit={search} sx={{ p: 1.5 }}>
+                <Stack direction="row" useFlexGap flexWrap="wrap"
+                       spacing={1} alignItems="center">
+                    <TextField
+                        size="small"
+                        type="search"
+                        name="q"
+                        label="Zoeken"
+                        placeholder="Gloss, ID, tekst of naam…"
+                        defaultValue={data.query}
+                    />
+                    <Button type="submit" variant="contained"
+                            disableElevation>
+                        Zoeken
+                    </Button>
+                    <Button href={listUrl}>Wissen</Button>
+                </Stack>
+            </Paper>
+
+            <TableContainer component={Paper} variant="outlined">
+                <Table aria-label="Etymologieopnames"
+                       sx={{ minWidth: 1100 }}>
+                    <TableHead>
+                        <TableRow>
+                            <TableCell>Gloss / paar</TableCell>
+                            <TableCell>Bestaande video</TableCell>
+                            <TableCell>Opnametekst</TableCell>
+                            <TableCell>Wie opname?</TableCell>
+                            <TableCell>Opnamedatum</TableCell>
+                            <TableCell>Status</TableCell>
+                            <TableCell>Opmerkingen</TableCell>
+                        </TableRow>
+                    </TableHead>
+
+                    <TableBody>
+                        {data.rows.map((row) => (
+                            <TableRow key={row.id} hover
+                                sx={{ "& > td": { verticalAlign: "top" } }}>
+                                <TableCell sx={{ minWidth: 170 }}>
+                                    <Stack spacing={0.75}>
+                                        <Link href={row.detailUrl}
+                                              fontWeight={700}>
+                                            {row.gloss || "Zonder gloss"}
+                                        </Link>
+                                        <Typography variant="caption">
+                                            Signbank-ID: {row.signbankId}
+                                        </Typography>
+                                        <Typography variant="caption">
+                                            Paar: {row.pairNumber ?? "Nieuw"}
+                                        </Typography>
+                                        <Link href={row.etymologyUrl}
+                                              variant="body2">
+                                            Bekijk etymologie
+                                        </Link>
+                                        {row.sourceMissing && (
+                                            <Alert severity="warning">
+                                                Dit paar is niet gevonden
+                                                in Signbank.
+                                            </Alert>
+                                        )}
+                                    </Stack>
+                                </TableCell>
+
+                                <TableCell sx={{ width: 300, minWidth: 260 }}>
+                                    <Stack spacing={1}>
+                                        {row.videos.length === 0 && "Geen video"}
+                                        {row.videos.map((video) => (
+                                            video.text.trim() ? (
+                                                <EtymologyPlayer
+                                                    key={video.id}
+                                                    url={video.text.trim()}
+                                                    resolveUrl={data.urls.vimeoPreview}
+                                                />
+                                            ) : (
+                                                <Typography key={video.id}
+                                                            variant="body2">
+                                                    Lege videoverwijzing
+                                                </Typography>
+                                            )
+                                        ))}
+                                    </Stack>
+                                </TableCell>
+
+                                <TableCell sx={{ minWidth: 240, maxWidth: 420 }}>
+                                    <Typography variant="body2"
+                                        sx={{
+                                            whiteSpace: "pre-wrap",
+                                            overflowWrap: "anywhere",
+                                        }}>
+                                        {row.text || "Geen opnametekst"}
+                                    </Typography>
+                                </TableCell>
+
+                                <TableCell>
+                                    {row.recordingBy || "—"}
+                                </TableCell>
+                                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                                    {row.recordingDate || "—"}
+                                </TableCell>
+                                <TableCell>
+                                    <Chip label={row.statusLabel}
+                                          variant="outlined" size="small" />
+                                </TableCell>
+                                <TableCell sx={{ minWidth: 180 }}>
+                                    <Typography variant="body2"
+                                        sx={{
+                                            whiteSpace: "pre-wrap",
+                                            overflowWrap: "anywhere",
+                                        }}>
+                                        {row.remarks || "—"}
+                                    </Typography>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+
+                        {data.rows.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={7}>
+                                    Geen etymologieopnames gevonden.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </TableContainer>
+
+            {error && (
+                <Alert severity="error"
+                    action={
+                        <Button color="inherit"
+                            onClick={() => setRetry((value) => value + 1)}>
+                            Opnieuw
+                        </Button>
+                    }>
+                    {error}
+                </Alert>
+            )}
+
+            <Box ref={loadMoreRef}
+                 sx={{ display: "flex", justifyContent: "center", py: 2 }}>
+                {loading ? (
+                    <CircularProgress size={24} aria-label="Meer opnames laden" />
+                ) : data.page < data.pageCount ? (
+                    !error && (
+                        <Button onClick={() => setPage(data.page + 1)}>
+                            Meer laden
+                        </Button>
+                    )
+                ) : (
+                    <Typography variant="body2" color="text.secondary">
+                        Alle resultaten geladen
+                    </Typography>
+                )}
+            </Box>
+        </Stack>
+    );
+}

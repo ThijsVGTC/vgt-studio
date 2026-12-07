@@ -13,6 +13,11 @@ from .notification_views import (
 )
 from .etymology_status_views import etymology_update_status
 from .etymology_recording_views import add_etymology_recordings
+from .etymology_recording_list_views import (
+    etymology_recording_list,
+    etymology_recording_data,
+)
+
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -47,6 +52,8 @@ urlpatterns = [
     path("signbank/<int:signbank_id>/etymologie/paren/verwijderen/",delete_etymology_pair_view,name="signbank_delete_etymology_pair",),
     path("signbank/<int:signbank_id>/etymologie/paren/<int:pair_number>/status/",etymology_update_status,name="etymology_update_status",),
     path("signbank/etymologie/toevoegen-aan-opnames/",add_etymology_recordings,name="add_etymology_recordings",),
+    path("opnames/etymologie/",etymology_recording_list,name="etymology_recording_list",),
+    path("opnames/etymologie/data/",etymology_recording_data,name="etymology_recording_data",),
     path("", RedirectView.as_view(pattern_name="signbank_list"), name="studio_home"),
     path("opnames/", views.recording_list, name="recording_list"),
     path("opnames/data/",recording_list_data,name="recording_list_data",),

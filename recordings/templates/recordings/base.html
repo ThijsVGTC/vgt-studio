@@ -101,7 +101,8 @@
          data-gebarometer="{% url 'gebarometer:overview' %}"
          data-username="{{ user.username }}"
          data-view="{{ request.resolver_match.view_name }}"
-         data-notifications-url="{% url 'notification_list' %}">
+         data-notifications-url="{% url 'notification_list' %}"
+         data-etymology-recordings="{% url 'etymology_recording_list' %}">
     </div>
 
     <form id="studio-react-logout" method="post"
