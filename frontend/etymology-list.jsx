@@ -10,7 +10,7 @@ import {
     EtymologyPlayer,
     EtymologyPairs,
 } from "./etymology-pairs.jsx";
-
+import { EtymologyStatusEditor } from "./etymology-status-editor.jsx";
 
 const numberFormat = new Intl.NumberFormat("nl-BE");
 
@@ -584,6 +584,16 @@ export function EtymologyList({ dataUrl, listUrl }) {
 
                 <DialogContent dividers>
                     {editingRow && (
+                        <EtymologyStatusEditor
+                            key={`status:${editingRow.signbank_id}:${editingRow.pair_number}`}
+                            row={editingRow}
+                            csrfToken={data.csrfToken}
+                            disabled={editBusy}
+                            onBusyChange={setEditBusy}
+                            onChanged={() => setEditChanged(true)}
+                        />
+                    )}
+                    {editingRow && (
                         <EtymologyPairs
                             key={`${editingRow.signbank_id}:${editingRow.pair_number}`}
                             url={editingRow.edit_url}
@@ -592,6 +602,7 @@ export function EtymologyList({ dataUrl, listUrl }) {
                             allowDelete={false}
                             onBusyChange={setEditBusy}
                             onChanged={() => setEditChanged(true)}
+                            disabled={editBusy}
                         />
                     )}
                 </DialogContent>

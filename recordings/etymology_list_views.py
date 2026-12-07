@@ -7,6 +7,7 @@ from django.urls import reverse
 from .etymology_list_data import get_etymology_list_rows
 from .models import EtymologyPairWorkflow
 from .permissions import can_edit_signbank
+from django.middleware.csrf import get_token
 
 
 @login_required
@@ -118,8 +119,21 @@ def etymology_list(request):
             else None
         )
 
+        row["status_url"] = (
+            reverse(
+                "etymology_update_status",
+                kwargs={
+                    "signbank_id": row["signbank_id"],
+                    "pair_number": row["pair_number"],
+                },
+            )
+            if row["can_open_gloss"] and not row["ambiguous"]
+            else None
+        )
+
     return JsonResponse({
         "canEdit": can_edit_signbank(request.user),
+        "csrfToken": get_token(request),
         "rows": list(page.object_list),
         "totalCount": total_count,
         "filteredCount": len(filtered),
