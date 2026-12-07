@@ -13,14 +13,8 @@ from .etymology_recording_views import (add_etymology_recordings,update_etymolog
 from .etymology_recording_list_views import (etymology_recording_list,etymology_recording_data,)
 from .etymology_recording_upload_views import (submit_etymology_recording_video,)
 from .etymology_recording_screen_views import (etymology_recording_screen, etymology_recording_screen_data,)
-from .etymology_series_views import (
-    start_etymology_series,
-    etymology_series_report,
-    etymology_series_report_data,
-    etymology_series_resume,
-    etymology_series_restart,
-    etymology_series_stop,
-    etymology_series_skip,
+from .etymology_series_views import (start_etymology_series,etymology_series_report,etymology_series_report_data,etymology_series_resume,etymology_series_restart,etymology_series_stop,)
+from .etymology_capture_views import (approve_etymology_capture,skip_etymology_capture,
 )
 
 urlpatterns = [
@@ -104,7 +98,8 @@ urlpatterns = [
     path("opnamereeksen/etymologie/<int:series_id>/hervatten/",etymology_series_resume,name="etymology_series_resume",),
     path("opnamereeksen/etymologie/<int:series_id>/herstarten/",etymology_series_restart,name="etymology_series_restart",),
     path("opnamereeksen/etymologie/<int:series_id>/onderbreken/",etymology_series_stop,name="etymology_series_stop",),
-    path("opnamereeksen/etymologie/<int:series_id>/opname/<int:recording_id>/overslaan/",etymology_series_skip,name="etymology_series_skip",),
+    path("opnamereeksen/etymologie/<int:series_id>/opname/<int:recording_id>/overslaan/",skip_etymology_capture,name="etymology_series_skip",),
+    path("opnamereeksen/etymologie/<int:series_id>/opname/<int:recording_id>/goedkeuren/",approve_etymology_capture,name="etymology_series_approve_capture",),
     path("signbank/stats/",views.signbank_stats,name="signbank_stats",),
     path("signbank/stats/sync-now/",views.signbank_sync_now,name="signbank_sync_now",),
     path("signbank/cron-sync/", views.signbank_cron_sync, name="signbank_cron_sync"),
