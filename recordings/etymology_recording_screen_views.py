@@ -13,6 +13,7 @@ from .services.signbank_etymology_pairs import get_etymology_pairs
 from .services.etymology_series import get_etymology_series_context
 
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -74,6 +75,7 @@ def etymology_recording_screen_data(request, recording_id):
         reason = "Deze opname is voltooid. Plan een heropname via de etymologielijst."
 
     return JsonResponse({
+        "series": get_etymology_series_context(request, item),
         "recording": {
             "id": item.pk,
             "gloss": entry.gloss,
@@ -87,7 +89,6 @@ def etymology_recording_screen_data(request, recording_id):
             "remarks": item.remarks,
             "updatedAt": item.updated_at.isoformat(),
             "detailUrl": reverse("signbank_detail", kwargs={"signbank_id": entry.signbank_id}),
-            "series": get_etymology_series_context(request, item),
         },
         "pair": pair,
         "canSubmit": not reason,
