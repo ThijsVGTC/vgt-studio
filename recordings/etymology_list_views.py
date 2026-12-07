@@ -153,6 +153,7 @@ def etymology_list(request):
         ],
         "urls": {
             "vimeoPreview": reverse("signbank_vimeo_preview"),
+            "addRecordings": reverse("add_etymology_recordings"),
         },
     })
 

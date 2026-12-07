@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
     Alert, Box, Button, Chip, CircularProgress, Link,
-    MenuItem, Paper, Stack, Table,
+    MenuItem, Paper, Stack, Table, Checkbox,
     TableBody, TableCell, TableContainer, TableHead,
     TableRow, TableSortLabel, TextField, Typography,
     Dialog, DialogTitle, DialogContent, DialogActions,
@@ -34,6 +34,10 @@ function FilterSelect({ name, label, value, options }) {
 }
 
 export function EtymologyList({ dataUrl, listUrl }) {
+    const [selected, setSelected] = useState(() => new Set());
+    const [addingRecordings, setAddingRecordings] = useState(false);
+    const [recordingNotice, setRecordingNotice] = useState(null);
+    const addingRecordingsRef = useRef(false);
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
@@ -206,6 +210,117 @@ export function EtymologyList({ dataUrl, listUrl }) {
         return () => controller.abort();
     }, [dataUrl, retry]);
 
+        function rowKey(row) {
+        return `${row.signbank_id}:${row.pair_number}`;
+    }
+
+    function canSelect(row) {
+        return (
+            row.can_open_gloss &&
+            !row.ambiguous &&
+            row.status !== "QUEUED"
+        );
+    }
+
+    const selectableRows = (data?.rows ?? []).filter(canSelect);
+    const selectedRows = (data?.rows ?? []).filter(
+        (row) => selected.has(rowKey(row))
+    );
+
+    const allSelected = selectableRows.length > 0 &&
+        selectableRows.every((row) => selected.has(rowKey(row)));
+
+    function toggleSelection(row) {
+        const key = rowKey(row);
+
+        setSelected((current) => {
+            const next = new Set(current);
+
+            if (next.has(key)) {
+                next.delete(key);
+            } else if (next.size < 500) {
+                next.add(key);
+            }
+
+            return next;
+        });
+    }
+
+    function toggleAll() {
+        setSelected(
+            allSelected
+                ? new Set()
+                : new Set(
+                    selectableRows.slice(0, 500).map(rowKey)
+                )
+        );
+    }
+
+    async function addToRecordings() {
+        if (!selectedRows.length || addingRecordingsRef.current) return;
+
+        addingRecordingsRef.current = true;
+        setAddingRecordings(true);
+        setRecordingNotice(null);
+
+        try {
+            const body = new URLSearchParams({
+                pairs: JSON.stringify(
+                    selectedRows.map((row) => ({
+                        signbank_id: row.signbank_id,
+                        pair_number: row.pair_number,
+                    }))
+                ),
+            });
+
+            const response = await fetch(data.urls.addRecordings, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    Accept: "application/json",
+                    "X-CSRFToken": data.csrfToken,
+                },
+                body,
+            });
+
+            if (
+                !response.headers.get("content-type")
+                    ?.includes("application/json")
+            ) {
+                throw new Error(
+                    "Geen bevestiging ontvangen. Vernieuw de lijst " +
+                    "om te controleren of de paren zijn toegevoegd."
+                );
+            }
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.error || "Toevoegen aan opnames mislukt."
+                );
+            }
+
+            setRecordingNotice({
+                severity: "success",
+                text: result.message,
+            });
+            setSelected(new Set());
+
+            // Herlaad vanaf de eerste geladen pagina.
+            setRequestedPage(firstPage.current);
+            setRetry((value) => value + 1);
+        } catch (failure) {
+            setRecordingNotice({
+                severity: "error",
+                text: failure.message || "Toevoegen mislukt.",
+            });
+        } finally {
+            addingRecordingsRef.current = false;
+            setAddingRecordings(false);
+        }
+    }
+
     function openEditor(row) {
         setEditChanged(false);
         setEditBusy(false);
@@ -371,6 +486,48 @@ export function EtymologyList({ dataUrl, listUrl }) {
                 </Stack>
             </Paper>
 
+                        {recordingNotice && (
+                <Alert severity={recordingNotice.severity}>
+                    {recordingNotice.text}
+                </Alert>
+            )}
+
+            {data.canEdit && (
+                <Stack direction="row" useFlexGap flexWrap="wrap"
+                       spacing={1} alignItems="center">
+                    <Typography variant="body2">
+                        <strong>{selectedRows.length}</strong> geselecteerd
+                    </Typography>
+
+                    <Button
+                        variant="contained"
+                        disableElevation
+                        disabled={
+                            loading ||
+                            addingRecordings ||
+                            selectedRows.length === 0
+                        }
+                        onClick={addToRecordings}
+                        sx={{ textTransform: "none" }}
+                    >
+                        {addingRecordings
+                            ? "Toevoegen…"
+                            : "Toevoegen aan etymologieopnames"}
+                    </Button>
+
+                    <Button
+                        disabled={addingRecordings || selected.size === 0}
+                        onClick={() => setSelected(new Set())}
+                    >
+                        Selectie wissen
+                    </Button>
+
+                    <Typography variant="caption" color="text.secondary">
+                        Maximaal 500 paren per keer.
+                    </Typography>
+                </Stack>
+            )}
+
             <TableContainer component={Paper} variant="outlined">
                 <Table aria-label="Etymologieparen" sx={{ minWidth: 1000 }}>
                     <TableHead>
@@ -395,6 +552,29 @@ export function EtymologyList({ dataUrl, listUrl }) {
                                 hover
                                 sx={{ "& > td": { verticalAlign: "top" } }}
                             >
+                                {data.canEdit && (
+                                    <TableCell padding="checkbox">
+                                        <Checkbox
+                                            checked={selected.has(rowKey(row))}
+                                            disabled={
+                                                loading ||
+                                                addingRecordings ||
+                                                !canSelect(row) ||
+                                                (
+                                                    selected.size >= 500 &&
+                                                    !selected.has(rowKey(row))
+                                                )
+                                            }
+                                            onChange={() => toggleSelection(row)}
+                                            slotProps={{
+                                                input: {
+                                                    "aria-label":
+                                                        `${row.gloss}, paar ${row.pair_number} selecteren`,
+                                                },
+                                            }}
+                                        />
+                                    </TableCell>
+                                )}
                                 <TableCell sx={{ width: 320, minWidth: 280 }}>
                                     <Stack spacing={1.5}>
                                         {row.videos.length === 0 && "Geen video"}
@@ -499,7 +679,7 @@ export function EtymologyList({ dataUrl, listUrl }) {
 
                         {data.rows.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={6}>
+                                <TableCell colSpan={data.canEdit ? 7 : 6}>
                                     Geen etymologie gevonden.
                                 </TableCell>
                             </TableRow>
