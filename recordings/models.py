@@ -640,3 +640,57 @@ class EtymologyRecording(models.Model):
         return (
             f"{self.workflow} — {self.get_status_display()}"
         )
+
+class StudioNotification(models.Model):
+    recipient_email = models.EmailField(
+        db_index=True,
+    )
+
+    event_key = models.CharField(
+        max_length=160,
+    )
+
+    signbank_entry = models.ForeignKey(
+        SignbankEntry,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notifications",
+    )
+
+    gloss = models.CharField(
+        max_length=255,
+    )
+
+    pair_number = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    message = models.CharField(
+        max_length=500,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+    )
+
+    read_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recipient_email", "event_key"],
+                name="unique_studio_notification_event",
+            ),
+        ]
+        verbose_name = "Melding"
+        verbose_name_plural = "Meldingen"
+
+    def __str__(self):
+        return f"{self.recipient_email}: {self.message}"
