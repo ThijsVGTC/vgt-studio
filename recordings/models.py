@@ -1,5 +1,6 @@
 from django.db import models
 from urllib.parse import urlparse
+from django.conf import settings
 import os
 # Create your models here.
 
@@ -327,6 +328,16 @@ class RecordingSeries(models.Model):
         ("VOLTOOID", "Voltooid"),
     ]
 
+    kind = models.CharField(
+        max_length=20,
+        choices=[
+            ("GLOSS", "Gebaren"),
+            ("ETYMOLOGY", "Etymologie"),
+        ],
+        default="GLOSS",
+        db_index=True,
+    )
+
     name = models.CharField(
         max_length=255,
         blank=True,
@@ -371,6 +382,16 @@ class RecordingSeriesItem(models.Model):
         RecordingItem,
         on_delete=models.CASCADE,
         related_name="series_items",
+        null=True,
+        blank=True,
+    )
+
+    etymology_recording = models.ForeignKey(
+        "EtymologyRecording",
+        on_delete=models.PROTECT,
+        related_name="series_items",
+        null=True,
+        blank=True,
     )
 
     position = models.PositiveIntegerField()
@@ -389,7 +410,6 @@ class RecordingSeriesItem(models.Model):
 
     class Meta:
         ordering = ["position"]
-
         constraints = [
             models.UniqueConstraint(
                 fields=["series", "position"],
@@ -399,15 +419,37 @@ class RecordingSeriesItem(models.Model):
                 fields=["series", "recording_item"],
                 name="unique_recording_item_per_series",
             ),
+            models.UniqueConstraint(
+                fields=["series", "etymology_recording"],
+                name="unique_etymology_item_per_series",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        recording_item__isnull=False,
+                        etymology_recording__isnull=True,
+                    )
+                    | models.Q(
+                        recording_item__isnull=True,
+                        etymology_recording__isnull=False,
+                    )
+                ),
+                name="recording_series_item_exactly_one_target",
+            ),
         ]
 
     def __str__(self):
-        return (
-            f"Reeks {self.series_id} - "
-            f"{self.position} - "
-            f"{self.recording_item}"
+        target = (
+            self.recording_item
+            if self.recording_item_id is not None
+            else self.etymology_recording
         )
 
+        return (
+            f"Reeks {self.series_id} — "
+            f"{self.position} — {target}"
+        )
+    
 class AppSettings(models.Model):
 
     google_sheet_url = models.URLField(
@@ -728,3 +770,121 @@ class EtymologyNotificationScanState(models.Model):
         null=True,
         blank=True,
     )
+class EtymologyVideoAttempt(models.Model):
+    class SourceType(models.TextChoices):
+        WEBCAM = "WEBCAM", "Cameraopname"
+        UPLOAD = "UPLOAD", "Bestand geüpload"
+
+    class ReviewStatus(models.TextChoices):
+        PENDING = "PENDING", "Wacht op videocontrole"
+        PROCESSING = "PROCESSING", "Goedkeuring wordt verwerkt"
+        APPROVED = "APPROVED", "Goedgekeurd"
+        REJECTED = "REJECTED", "Afgekeurd"
+        CHECK_REQUIRED = "CHECK_REQUIRED", "Resultaat moet worden gecontroleerd"
+
+    recording = models.ForeignKey(
+        EtymologyRecording,
+        on_delete=models.PROTECT,
+        related_name="video_attempts",
+    )
+
+    video = models.FileField(
+        upload_to="etymology/recordings/%Y/%m/%d/",
+        max_length=500,
+    )
+
+    source_type = models.CharField(
+        max_length=20,
+        choices=SourceType.choices,
+    )
+
+    target_signbank_id = models.PositiveIntegerField()
+
+    target_pair_number = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    expected_pair_revision = models.CharField(
+        max_length=64,
+        blank=True,
+        help_text=(
+            "Versie van het Signbank-paar bij het indienen. "
+            "Voorkomt het overschrijven van latere wijzigingen."
+        ),
+    )
+
+    review_status = models.CharField(
+        max_length=20,
+        choices=ReviewStatus.choices,
+        default=ReviewStatus.PENDING,
+        db_index=True,
+    )
+
+    review_remarks = models.TextField(
+        blank=True,
+    )
+
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="uploaded_etymology_videos",
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_etymology_videos",
+    )
+
+    uploaded_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    review_started_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    applied_video_url = models.URLField(
+        max_length=1000,
+        blank=True,
+        help_text="Bevestigde Signbank-videolink na goedkeuring.",
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-uploaded_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recording"],
+                condition=models.Q(
+                    review_status__in=[
+                        "PENDING",
+                        "PROCESSING",
+                        "CHECK_REQUIRED",
+                    ],
+                ),
+                name="unique_pending_etymology_video",
+            ),
+        ]
+        verbose_name = "Etymologievideopoging"
+        verbose_name_plural = "Etymologievideopogingen"
+
+    def __str__(self):
+        return (
+            f"Opname {self.recording_id} — "
+            f"{self.get_review_status_display()}"
+        )
