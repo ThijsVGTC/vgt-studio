@@ -1,0 +1,11 @@
+{% extends "recordings/base.html" %}
+
+{% block title %}Videocontrole Etymologie | VGT Studio{% endblock %}
+
+{% block content %}
+<div
+    id="etymology-video-review-react"
+    data-api-url="{% url 'etymology_video_review_data' %}"
+    data-list-url="{% url 'etymology_video_review' %}"
+></div>
+{% endblock %}

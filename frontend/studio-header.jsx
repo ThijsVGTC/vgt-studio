@@ -21,6 +21,7 @@ import { EtymologyRecordingList } from "./etymology-recording-list.jsx";
 import { EtymologyRecordingScreen,} from "./etymology-recording-screen.jsx";
 import { EtymologySeriesReport } from "./etymology-series-report.jsx";
 import { EtymologyBulkUpload } from "./etymology-bulk-upload.jsx";
+import { EtymologyVideoReview } from "./etymology-video-review.jsx";
 
 const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
@@ -139,6 +140,7 @@ function StudioHeader() {
     const etymologyRecordingScreen = document.getElementById("etymology-recording-react-screen");
     const etymologySeriesReport = document.getElementById("etymology-series-react-report");
     const etymologyBulkUpload = document.getElementById("etymology-bulk-upload-react");
+    const etymologyVideoReview = document.getElementById("etymology-video-review-react");
 
     return (
         <ThemeProvider theme={theme}>
@@ -248,6 +250,11 @@ function StudioHeader() {
                                             "Videocontrole",
                                             links.review,
                                             view === "video_review_overview",
+                                        ],
+                                        [
+                                            "Videocontrole etymologie",
+                                            links.etymologyReview,
+                                            view === "etymology_video_review",
                                         ],
                                         [
                                             "Signbank Export",
@@ -448,6 +455,14 @@ function StudioHeader() {
                     dataUrl={etymologyBulkUpload.dataset.apiUrl}
                 />,
                 etymologyBulkUpload
+            )}
+
+            {etymologyVideoReview && createPortal(
+                <EtymologyVideoReview
+                    dataUrl={etymologyVideoReview.dataset.apiUrl}
+                    listUrl={etymologyVideoReview.dataset.listUrl}
+                />,
+                etymologyVideoReview
             )}
 
             {recordingList && createPortal(

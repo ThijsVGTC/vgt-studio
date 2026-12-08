@@ -16,6 +16,7 @@ from .etymology_recording_screen_views import (etymology_recording_screen, etymo
 from .etymology_series_views import (start_etymology_series,etymology_series_report,etymology_series_report_data,etymology_series_resume,etymology_series_restart,etymology_series_stop,)
 from .etymology_capture_views import (approve_etymology_capture,skip_etymology_capture,)
 from .etymology_bulk_upload_views import (etymology_bulk_upload_config,etymology_bulk_upload_page,etymology_bulk_upload_file)
+from .etymology_video_review_views import (etymology_video_review,etymology_video_review_data,)
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -68,6 +69,8 @@ urlpatterns = [
     path("video-controle/<int:signbank_id>/goedkeuren/",views.approve_new_video,name="approve_new_video",),
     path("video-controle/<int:signbank_id>/afkeuren/",views.reject_new_video,name="reject_new_video",),
     path("video-controle/<int:signbank_id>/heropenen/",views.reopen_rejected_video,name="reopen_rejected_video",),
+    path("video-controle/etymologie/",etymology_video_review,name="etymology_video_review",),
+    path("video-controle/etymologie/data/",etymology_video_review_data,name="etymology_video_review_data",),
     path("signbank/export/",views.signbank_export_preview,name="signbank_export_preview",),
     path("signbank/export/<int:signbank_id>/verwerken/",views.signbank_export_item,name="signbank_export_item",),
     path("signbank/export/bulk/",views.signbank_export_bulk,name="signbank_export_bulk",),
