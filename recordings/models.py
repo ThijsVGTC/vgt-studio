@@ -878,6 +878,24 @@ class EtymologyVideoAttempt(models.Model):
         help_text="Bevestigde Signbank-videolink na goedkeuring.",
     )
 
+    previous_video_url = models.URLField(
+        max_length=2000,
+        blank=True,
+        help_text="Videolink vóór de goedkeuring.",
+    )
+
+    replacement_video_url = models.URLField(
+        max_length=2000,
+        blank=True,
+        help_text="Videolink voorbereid voor vervanging in Signbank.",
+    )
+
+    archived_video_path = models.CharField(
+        max_length=1000,
+        blank=True,
+        help_text="Archieflocatie van de vorige lokale video.",
+    )
+
     updated_at = models.DateTimeField(
         auto_now=True,
     )
