@@ -166,6 +166,14 @@ def etymology_video_review_data(request):
                 else ""
             ),
             "updatedAt": attempt.updated_at.isoformat(),
+            "approveUrl": reverse(
+                "etymology_video_approve",
+                kwargs={"attempt_id": attempt.pk},
+            ),
+            "rejectUrl": reverse(
+                "etymology_video_reject",
+                kwargs={"attempt_id": attempt.pk},
+            ),
             "sourceConflict": conflict if pending else "",
             "canApprove": (
                 can_review

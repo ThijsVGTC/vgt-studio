@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { EtymologyVideoReviewActions } from "./etymology-video-review-actions.jsx";
 import {
     Alert, Box, Button, Chip, CircularProgress, Dialog,
     DialogActions, DialogContent, DialogTitle, Link,
@@ -30,6 +31,113 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
     const [reviewRow, setReviewRow] = useState(null);
+    const [reviewBusy, setReviewBusy] = useState(false);
+    const [notice, setNotice] = useState("");
+    const [warning, setWarning] = useState("");
+    const [queueStale, setQueueStale] = useState(false);
+    const reviewBusyRef = useRef(false);
+
+    function changeReviewBusy(value) {
+        reviewBusyRef.current = value;
+        setReviewBusy(value);
+    }
+
+    function closeReview() {
+        if (!reviewBusyRef.current) {
+            setReviewRow(null);
+        }
+    }
+
+    function openReview(row) {
+        if (reviewBusyRef.current || loading || queueStale) return;
+
+        setNotice("");
+        setWarning("");
+        setReviewRow(row);
+    }
+
+    function refreshList() {
+        if (reviewBusyRef.current) return;
+
+        setReviewRow(null);
+        setLoading(true);
+        setQueueStale(true);
+        setRetry((value) => value + 1);
+    }
+
+    async function handleReviewed(result) {
+        setNotice(result.message || "Beoordeling opgeslagen.");
+        setWarning(result.warning || "");
+        setReviewRow(null);
+        setLoading(true);
+        setQueueStale(true);
+        setError("");
+
+        try {
+            const target = new URL(dataUrl, window.location.href);
+            target.search = window.location.search;
+            target.searchParams.set("status", "PENDING");
+            target.searchParams.set("page", "1");
+
+            if (data.query) {
+                target.searchParams.set("q", data.query);
+            } else {
+                target.searchParams.delete("q");
+            }
+
+            const response = await fetch(target.href, {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { Accept: "application/json" },
+            });
+
+            if (
+                !response.ok ||
+                response.redirected ||
+                !response.headers.get("content-type")
+                    ?.includes("application/json")
+            ) {
+                throw new Error("Volgende video ophalen mislukt.");
+            }
+
+            const next = await response.json();
+
+            if (
+                !Array.isArray(next.rows) ||
+                next.status !== "PENDING" ||
+                next.rows.some((row) => row.status !== "PENDING")
+            ) {
+                throw new Error("Onvolledige wachtlijst ontvangen.");
+            }
+
+            const pageUrl = new URL(listUrl, window.location.href);
+            pageUrl.search = target.search;
+
+            window.history.replaceState(
+                window.history.state,
+                "",
+                pageUrl.href
+            );
+
+            setData(next);
+            setQueueStale(false);
+            setReviewRow(next.rows[0] || null);
+
+            if (next.rows.length === 0) {
+                setNotice(
+                    (result.message || "Beoordeling opgeslagen.") +
+                    " Geen wachtende video's meer binnen deze zoekopdracht."
+                );
+            }
+        } catch {
+            setError(
+                "De beoordeling is opgeslagen, maar de volgende video " +
+                "kon niet worden opgehaald. Klik op Vernieuwen."
+            );
+        } finally {
+            setLoading(false);
+        }
+    }
 
     useEffect(() => {
         const controller = new AbortController();
@@ -69,6 +177,7 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
 
                 if (!controller.signal.aborted) {
                     setData(result);
+                    setQueueStale(false);
                 }
             } catch (failure) {
                 if (!controller.signal.aborted) {
@@ -87,6 +196,7 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
         return () => controller.abort();
     }, [dataUrl, retry]);
 
+            if (reviewBusyRef.current) return;
     function changeParam(key, value) {
         const target = new URL(listUrl, window.location.href);
         target.search = window.location.search;
@@ -101,6 +211,7 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
 
     function search(event) {
         event.preventDefault();
+            if (reviewBusyRef.current) return;
 
         const fields = new FormData(event.currentTarget);
         const query = String(fields.get("q") || "").trim();
@@ -155,8 +266,9 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                     </Typography>
 
                     <Button
-                        disabled={loading}
-                        onClick={() => setRetry((value) => value + 1)}>
+                        disabled={loading || reviewBusy}
+                        onClick={refreshList}
+                    >
                         Vernieuwen
                     </Button>
 
@@ -220,6 +332,14 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
 
             {error && (
                 <Alert severity="error">{error}</Alert>
+            )}
+
+            {notice && (
+                <Alert severity="success">{notice}</Alert>
+            )}
+
+            {warning && (
+                <Alert severity="warning">{warning}</Alert>
             )}
 
             <TableContainer component={Paper} variant="outlined">
@@ -303,8 +423,13 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                     <Button
                                         variant="outlined"
                                         size="small"
-                                        disabled={loading}
-                                        onClick={() => setReviewRow(row)}>
+                                        disabled={
+                                            loading ||
+                                            reviewBusy ||
+                                            queueStale
+                                        }
+                                        onClick={() => openReview(row)}
+                                    >
                                         Bekijken
                                     </Button>
                                 </TableCell>
@@ -339,7 +464,8 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
 
             <Dialog
                 open={Boolean(reviewRow)}
-                onClose={() => setReviewRow(null)}
+                onClose={closeReview}
+                disableEscapeKeyDown={reviewBusy}
                 fullWidth
                 maxWidth="lg"
             >
@@ -348,7 +474,7 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                     {" — paar "}{reviewRow?.pairNumber}
                 </DialogTitle>
 
-                <DialogContent dividers>
+                <DialogContent key={reviewRow?.id} dividers>
                     {reviewRow && (
                         <Stack spacing={2}>
                             <Box>
@@ -472,6 +598,30 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                 </Typography>
                             </Paper>
 
+                            {notice && (
+                                <Alert severity="success">
+                                    {notice}
+                                </Alert>
+                            )}
+
+                            {warning && (
+                                <Alert severity="warning">
+                                    {warning}
+                                </Alert>
+                            )}
+
+                            {data.canReview &&
+                                reviewRow.status === "PENDING" && (
+                                    <EtymologyVideoReviewActions
+                                        key={reviewRow.id}
+                                        row={reviewRow}
+                                        csrfToken={data.csrfToken}
+                                        busy={reviewBusy}
+                                        onBusyChange={changeReviewBusy}
+                                        onReviewed={handleReviewed}
+                                        onRefresh={refreshList}
+                                    />
+                                )}
                             {reviewRow.reviewRemarks && (
                                 <Alert severity={
                                     reviewRow.status === "REJECTED"
@@ -486,7 +636,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                 </DialogContent>
 
                 <DialogActions>
-                    <Button onClick={() => setReviewRow(null)}>
+                    <Button
+                        disabled={reviewBusy}
+                        onClick={closeReview}
+                    >
                         Sluiten
                     </Button>
                 </DialogActions>
