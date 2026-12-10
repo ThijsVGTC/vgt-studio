@@ -18,6 +18,7 @@ from .etymology_capture_views import (approve_etymology_capture,skip_etymology_c
 from .etymology_bulk_upload_views import (etymology_bulk_upload_config,etymology_bulk_upload_page,etymology_bulk_upload_file)
 from .etymology_video_review_views import (etymology_video_review,etymology_video_review_data,)
 from .etymology_video_review_actions import (etymology_video_reject,etymology_video_approve,)
+from .example_sentence_pair_views import (example_sentence_pairs,create_example_sentence_pair_view,)
 
 urlpatterns = [
     path("signbank/", views.signbank_list, name="signbank_list"),
@@ -52,6 +53,8 @@ urlpatterns = [
     path("signbank/<int:signbank_id>/etymologie/paren/verwijderen/",delete_etymology_pair_view,name="signbank_delete_etymology_pair",),
     path("signbank/<int:signbank_id>/etymologie/paren/<int:pair_number>/status/",etymology_update_status,name="etymology_update_status",),
     path("signbank/etymologie/toevoegen-aan-opnames/",add_etymology_recordings,name="add_etymology_recordings",),
+    path("signbank/<int:signbank_id>/voorbeeldzinnen/",example_sentence_pairs,name="signbank_example_sentence_pairs",),
+    path("signbank/<int:signbank_id>/voorbeeldzinnen/toevoegen/",create_example_sentence_pair_view,name="signbank_create_example_sentence_pair",),
     path("opnames/etymologie/",etymology_recording_list,name="etymology_recording_list",),
     path("opnames/etymologie/data/",etymology_recording_data,name="etymology_recording_data",),
     path("", RedirectView.as_view(pattern_name="signbank_list"), name="studio_home"),

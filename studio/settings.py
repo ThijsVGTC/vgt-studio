@@ -216,6 +216,7 @@ SIGNBANK_ETYMOLOGYVIDEO_ROOT = os.getenv(
     ),
 )
 
+
 SIGNBANK_ETYMOLOGYVIDEO_BASE_URL = (
     "https://vlaamsegebarentaal.be/signbank/"
     "dictionary/protected_media/etymologyvideo/"
@@ -233,6 +234,28 @@ SIGNBANK_ETYMOLOGY_ARCHIVE_ROOT = os.getenv(
         "etymologyvideo",
     ),
 )
+
+SIGNBANK_EXAMPLESENTENCEVIDEO_ROOT = os.getenv(
+    "SIGNBANK_EXAMPLESENTENCEVIDEO_ROOT",
+    os.path.join(
+        os.path.dirname(os.path.normpath(SIGNBANK_GLOSSVIDEO_ROOT)),
+        "vbzvideo",
+    ),
+)
+
+SIGNBANK_EXAMPLESENTENCEVIDEO_BASE_URL = (
+    "https://vlaamsegebarentaal.be/signbank/"
+    "dictionary/protected_media/vbzvideo/"
+)
+
+SIGNBANK_EXAMPLESENTENCE_ARCHIVE_ROOT = os.getenv(
+    "SIGNBANK_EXAMPLESENTENCE_ARCHIVE_ROOT",
+    os.path.join(
+        os.path.dirname(os.path.normpath(SIGNBANK_ARCHIVE_ROOT)),
+        "vbzvideo",
+    ),
+)
+
 
 STUDIO_DELETE_API_TOKEN = os.getenv(
     "STUDIO_DELETE_API_TOKEN",
