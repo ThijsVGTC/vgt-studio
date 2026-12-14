@@ -1,0 +1,8 @@
+{% extends "recordings/base.html" %}
+{% block title %}Voorbeeldzinnen | VGT Studio{% endblock %}
+{% block content %}
+{# Django geeft alleen de routes door. React beheert de volledige werkstroom. #}
+<div id="paired-content-root" data-section="{{ section }}"
+     data-api="{% url 'paired_data' %}" data-action="{% url 'paired_action' %}"
+     data-detail="{% url 'paired_detail' 0 %}"></div>
+{% endblock %}

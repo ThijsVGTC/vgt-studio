@@ -1,3 +1,4 @@
+import { PairedWorkspace } from "./paired-workspace.jsx";
 import React, { useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -135,6 +136,7 @@ function StudioHeader() {
     const signbankTable = document.getElementById("signbank-react-table");
     const signbankDetail = document.getElementById("signbank-react-detail");
     const recordingList = document.getElementById("recordings-react-list");
+    const pairedRoot = document.getElementById("paired-content-root");
     const etymologyRecordings = document.getElementById("etymology-recordings-react-list");
     const etymologyList = document.getElementById("etymology-react-list");
     const etymologyRecordingScreen = document.getElementById("etymology-recording-react-screen");
@@ -214,6 +216,7 @@ function StudioHeader() {
                                             links.etymology,
                                             view === "signbank_etymology_list",
                                         ],
+                                        ["Voorbeeldzinnen", links.examples, view === "signbank_examples"],
                                         [
                                             "Stats",
                                             links.stats,
@@ -236,6 +239,7 @@ function StudioHeader() {
                                             links.etymologyRecordings,
                                             view === "etymology_recording_list",
                                         ],
+                                        ["Voorbeeldzinnen", links.examplesRecord, view === "examples_record"],
                                         [
                                             "Bulk-upload etymologie",
                                             links.etymologyBulkUpload,
@@ -256,6 +260,7 @@ function StudioHeader() {
                                             links.etymologyReview,
                                             view === "etymology_video_review",
                                         ],
+                                        ["Videocontrole voorbeeldzinnen", links.examplesReview, view === "examples_review"],
                                         [
                                             "Signbank Export",
                                             links.export,
@@ -420,6 +425,8 @@ function StudioHeader() {
                 signbankDetail
             )}
 
+            {/* Gedeelde React-werkruimte voor opname en controle. */}
+            {pairedRoot && createPortal(<PairedWorkspace routes={pairedRoot.dataset} />, pairedRoot)}
             {etymologyList && createPortal(
                 <EtymologyList
                     dataUrl={etymologyList.dataset.apiUrl}

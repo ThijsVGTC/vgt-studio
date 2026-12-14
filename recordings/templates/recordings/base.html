@@ -96,6 +96,9 @@
          data-review="{% url 'video_review_overview' %}"
          data-export="{% url 'signbank_export_preview' %}"
          data-signbank="{% url 'signbank_list' %}"
+         data-examples="{% url 'signbank_examples' %}"
+         data-examples-record="{% url 'examples_record' %}"
+         data-examples-review="{% url 'examples_review' %}"
          data-etymology="{% url 'signbank_etymology_list' %}"
          data-stats="{% url 'signbank_stats' %}"
          data-gebarometer="{% url 'gebarometer:overview' %}"
@@ -112,9 +115,12 @@
         {% csrf_token %}
     </form>
 
+    {% comment %}verwijderd stukje + waarom: nieuwe cacheversie voor de React-navigatie.
+        src="{% static 'recordings/js/studio-header.js' %}?v=header-inline-2"
+    {% endcomment %}
     <script
         type="module"
-        src="{% static 'recordings/js/studio-header.js' %}?v=header-inline-2"
+        src="{% static 'recordings/js/studio-header.js' %}?v=paired-1"
     ></script>
     {% endif %}
     {% endblock %}

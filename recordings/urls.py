@@ -20,7 +20,17 @@ from .etymology_video_review_views import (etymology_video_review,etymology_vide
 from .etymology_video_review_actions import (etymology_video_reject,etymology_video_approve,)
 from .example_sentence_pair_views import (example_sentence_pairs,create_example_sentence_pair_view,)
 
+from . import paired_views
+
 urlpatterns = [
+    # De drie navigatiepunten openen dezelfde React-component.
+    path("signbank/voorbeeldzinnen/", paired_views.page, {"section": "list"}, name="signbank_examples"),
+    path("opnames/voorbeeldzinnen/", paired_views.page, {"section": "record"}, name="examples_record"),
+    path("video-controle/voorbeeldzinnen/", paired_views.page, {"section": "review"}, name="examples_review"),
+    path("voorbeeldzinnen/data/", paired_views.listing, name="paired_data"),
+    path("voorbeeldzinnen/actie/", paired_views.action, name="paired_action"),
+    path("voorbeeldzinnen/paren/<int:signbank_id>/", paired_views.details, name="paired_detail"),
+    path("voorbeeldzinnen/video/<int:pk>/", paired_views.video, name="paired_video"),
     path("signbank/", views.signbank_list, name="signbank_list"),
     path("signbank/lijst-export/",signbank_list_export,name="signbank_list_export",),
     path("signbank/<int:signbank_id>/row/", views.signbank_list_row, name="signbank_list_row"),
@@ -54,7 +64,9 @@ urlpatterns = [
     path("signbank/<int:signbank_id>/etymologie/paren/<int:pair_number>/status/",etymology_update_status,name="etymology_update_status",),
     path("signbank/etymologie/toevoegen-aan-opnames/",add_etymology_recordings,name="add_etymology_recordings",),
     path("signbank/<int:signbank_id>/voorbeeldzinnen/",example_sentence_pairs,name="signbank_example_sentence_pairs",),
-    path("signbank/<int:signbank_id>/voorbeeldzinnen/toevoegen/",create_example_sentence_pair_view,name="signbank_create_example_sentence_pair",),
+    # verwijderd stukje + waarom: rechtstreeks opslaan omzeilde videocontrole.
+    # path("signbank/<int:signbank_id>/voorbeeldzinnen/toevoegen/",create_example_sentence_pair_view,name="signbank_create_example_sentence_pair",),
+    path("signbank/<int:signbank_id>/voorbeeldzinnen/toevoegen/",paired_views.action,name="signbank_create_example_sentence_pair",),
     path("opnames/etymologie/",etymology_recording_list,name="etymology_recording_list",),
     path("opnames/etymologie/data/",etymology_recording_data,name="etymology_recording_data",),
     path("", RedirectView.as_view(pattern_name="signbank_list"), name="studio_home"),

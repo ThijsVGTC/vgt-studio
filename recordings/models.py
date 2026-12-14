@@ -923,3 +923,26 @@ class EtymologyVideoAttempt(models.Model):
             f"Opname {self.recording_id} — "
             f"{self.get_review_status_display()}"
         )
+
+# Gedeelde werkvoorraad voor video-tekstparen. Signbank blijft de bron na goedkeuring.
+class PairedRecording(models.Model):
+    class State(models.TextChoices):
+        PLANNED = "planned", "Te filmen"
+        REVIEW = "review", "Te controleren"
+        REJECTED = "rejected", "Afgekeurd"
+        SAVING = "saving", "Opslag controleren"
+        APPROVED = "approved", "Goedgekeurd"
+
+    kind = models.CharField(max_length=40, db_index=True)
+    signbank_id = models.PositiveIntegerField(db_index=True)
+    gloss = models.CharField(max_length=255)
+    text = models.TextField()
+    pair_number = models.PositiveIntegerField(null=True, blank=True)
+    revision = models.CharField(max_length=64, blank=True)
+    state = models.CharField(max_length=16, choices=State, default=State.PLANNED)
+    version = models.PositiveIntegerField(default=1)
+    video = models.CharField(max_length=80, blank=True)
+    remarks = models.TextField(blank=True)
+    created_by = models.PositiveIntegerField()
+    reviewed_by = models.PositiveIntegerField(null=True)
+    updated_at = models.DateTimeField(auto_now=True)
