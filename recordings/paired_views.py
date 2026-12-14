@@ -60,6 +60,7 @@ class PairedWorkflow:
             return error("Vul de Nederlandse vertaling in.")
         number = None
         revision = ""
+        published = False
         if data.get("pair_number"):
             number = int(data["pair_number"])
             pair = next((p for p in get_pairs(self.content, entry.signbank_id)
@@ -67,8 +68,10 @@ class PairedWorkflow:
             if not pair or pair["ambiguous"] or pair["revision"] != data.get("revision"):
                 return error("Dit paar is gewijzigd of dubbel. Herlaad de gegevens.", 409)
             revision = pair["revision"]
+            published = pair["published"]
         job = self.jobs.create(kind=self.content.key, signbank_id=entry.signbank_id,
                                gloss=entry.gloss, text=text, created_by=request.user.pk,
+                               published=published,
                                pair_number=number, revision=revision)
         return JsonResponse({"id": job.pk})
 
@@ -100,17 +103,24 @@ class PairedWorkflow:
         if job.state != State.REVIEW or not self.change(job, state=State.SAVING):
             return error("Deze opname is al in behandeling.", 409)
         # Twee databases. Bij een onbekende uitkomst nooit automatisch opnieuw invoegen.
-        job.refresh_from_db()
+        # verwijderd stukje + waarom: de zojuist gereserveerde status en versie zijn al bekend.
+        #         job.refresh_from_db()
+        job.state = State.SAVING
+        job.version += 1
+        # Bij een ontbrekend veld behouden we ook zonder React de bestaande status.
+        published = request.POST.get("published", "1" if job.published else "0") == "1"
         try:
             pair = save_pair(self.content, job.signbank_id, job.text, identity.signbank_id,
                              pair_number=job.pair_number, expected_revision=job.revision,
                              prepared_video_path=self.directory / job.video,
-                             published=request.POST.get("published") == "1")
+                             # verwijderd stukje + waarom: bij een heropname mag een ontbrekend veld de publicatie niet opheffen.
+                             #                              published=request.POST.get("published") == "1")
+                             published=published)
         except ValueError:
             self.change(job, state=State.REVIEW)
             raise
         self.change(job, state=State.APPROVED, pair_number=pair["pairNumber"],
-                    reviewed_by=request.user.pk, video="")
+                    published=published, reviewed_by=request.user.pk, video="")
         try:
             (self.directory / job.video).unlink(missing_ok=True)
             call_command("sync_signbank", signbank_id=job.signbank_id, verbosity=0)
@@ -136,7 +146,9 @@ def listing(request):
     mode = params.get("section")
     query = params.get("q", "").strip()
     if mode == "list":
-        rows = SignbankEntry.objects.order_by("gloss", "signbank_id")
+        # verwijderd stukje + waarom: de lijst heeft geen uitgebreide Signbank-velden nodig.
+        #         rows = SignbankEntry.objects.order_by("gloss", "signbank_id")
+        rows = SignbankEntry.objects.only("gloss", "signbank_id").order_by("gloss", "signbank_id")
     else:
         if not can_edit_signbank(request.user):
             return error("Geen toegang tot opnames.", 403)
@@ -159,7 +171,8 @@ def listing(request):
     for row in page_data:
         item = dict(gloss=row.gloss, signbank_id=row.signbank_id)
         if mode != "list":
-            item.update(id=row.pk, version=row.version, text=row.text, remarks=row.remarks,
+            item.update(published=row.published,
+                        id=row.pk, version=row.version, text=row.text, remarks=row.remarks,
                         state=row.state, label=row.get_state_display(), pair_number=row.pair_number,
                         video=reverse("paired_video", args=[row.pk]) if row.video else "")
         items.append(item)
@@ -171,7 +184,14 @@ def listing(request):
 @require_GET
 def details(request, signbank_id):
     try:
-        return JsonResponse({"pairs": get_pairs(workflow.content, signbank_id)})
+        # verwijderd stukje + waarom: één antwoord voor de bestaande URL en de React-werkruimte.
+        #         return JsonResponse({"pairs": get_pairs(workflow.content, signbank_id)})
+        get_object_or_404(SignbankEntry.objects.only("pk"), signbank_id=signbank_id)
+        return JsonResponse({
+            "success": True, "pairs": get_pairs(workflow.content, signbank_id),
+            "canEdit": can_edit_signbank(request.user), "csrfToken": get_token(request),
+            "planUrl": reverse("paired_action"), "maxUploadBytes": 250 * 1024 * 1024,
+        })
     except ValueError as exc:
         return error(str(exc))
 

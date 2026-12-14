@@ -19,6 +19,7 @@ class Migration(migrations.Migration):
                 ('gloss', models.CharField(max_length=255)),
                 ('text', models.TextField()),
                 ('pair_number', models.PositiveIntegerField(blank=True, null=True)),
+                ('published', models.BooleanField(default=False)),
                 ('revision', models.CharField(blank=True, max_length=64)),
                 ('state', models.CharField(choices=[('planned', 'Te filmen'), ('review', 'Te controleren'), ('rejected', 'Afgekeurd'), ('saving', 'Opslag controleren'), ('approved', 'Goedgekeurd')], default='planned', max_length=16)),
                 ('version', models.PositiveIntegerField(default=1)),

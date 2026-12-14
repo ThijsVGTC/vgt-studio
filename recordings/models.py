@@ -938,6 +938,8 @@ class PairedRecording(models.Model):
     gloss = models.CharField(max_length=255)
     text = models.TextField()
     pair_number = models.PositiveIntegerField(null=True, blank=True)
+    # Publicatiestatus bij planning, beschermd door de revisiecontrole.
+    published = models.BooleanField(default=False)
     revision = models.CharField(max_length=64, blank=True)
     state = models.CharField(max_length=16, choices=State, default=State.PLANNED)
     version = models.PositiveIntegerField(default=1)

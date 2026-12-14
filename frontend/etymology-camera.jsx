@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 
-export function EtymologyCamera({
+// verwijderd stukje + waarom: de camera werkt ook voor voorbeeldzinnen.
+// export function EtymologyCamera({
+export function RecordingCamera({
+    filePrefix = "etymology",
     onRecorded,
     onCancel,
     disabled = false,
@@ -163,7 +166,9 @@ export function EtymologyCamera({
                 onRecorded(
                     new File(
                         [blob],
-                        `etymology-recording.${extension}`,
+                        // verwijderd stukje + waarom: de bestandsnaam volgt het inhoudstype.
+                        //                         `etymology-recording.${extension}`,
+                        `${filePrefix}-recording.${extension}`,
                         { type }
                     )
                 );
@@ -284,3 +289,5 @@ export function EtymologyCamera({
         </Stack>
     );
 }
+// Bestaande formulieren blijven dezelfde component gebruiken.
+export { RecordingCamera as EtymologyCamera };

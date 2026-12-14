@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, Checkbox, Dialog, DialogContent, DialogTitle,
     FormControlLabel, Pagination, Paper, Stack, Tab, Tabs, TextField, Typography } from "@mui/material";
-import { EtymologyCamera as RecordingCamera } from "./etymology-camera.jsx";
+// verwijderd stukje + waarom: de camera heeft nu een gedeelde export.
+// import { EtymologyCamera as RecordingCamera } from "./etymology-camera.jsx";
+import { RecordingCamera } from "./etymology-camera.jsx";
 
 // Nieuwe inhoudstypes kunnen dezelfde lijst, camera en controledialoog gebruiken.
 const examples = { title: "Voorbeeldzinnen", field: "Nederlandse vertaling", add: "Nieuwe voorbeeldzin" };
@@ -30,7 +32,9 @@ function PairDialog({ item, routes, config, edit, csrf, close, finish }) {
     const [camera, setCamera] = useState(false);
     const [preview, setPreview] = useState("");
     const [source, setSource] = useState("upload");
-    const [published, setPublished] = useState(false);
+    // verwijderd stukje + waarom: bestaande publicatiestatus vooraf invullen en bewerkbaar houden.
+    //     const [published, setPublished] = useState(false);
+    const [published, setPublished] = useState(Boolean(item.published));
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -108,7 +112,10 @@ function PairDialog({ item, routes, config, edit, csrf, close, finish }) {
                 {mode === "plan" && <Button disabled={busy || !text.trim()} variant="contained"
                     onClick={() => send("plan")}>Toevoegen aan opnames</Button>}
                 {mode === "submit" && <>
+                    {/* verwijderd stukje + waarom: eigen bestandsnaam voor voorbeeldzinnen.
                     {camera ? <RecordingCamera onRecorded={v => choose(v, "webcam")} onCancel={() => setCamera(false)} /> :
+                    */}
+                    {camera ? <RecordingCamera filePrefix="example-sentence" onRecorded={v => choose(v, "webcam")} onCancel={() => setCamera(false)} /> :
                         <>
                             {(preview || item.video) && <Video src={preview || item.video} />}
                             <Button disabled={busy} variant="outlined" onClick={() => setCamera(true)}>Camera openen</Button>

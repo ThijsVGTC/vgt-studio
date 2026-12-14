@@ -94,3 +94,39 @@ class PairedTests(TestCase):
             self.assertContains(self.client.get(reverse(name)), 'id="paired-content-root"')
         response = self.client.get(reverse("paired_data"), {"section": "list", "q": "42"})
         self.assertEqual(response.json()["items"][0]["gloss"], "TEST")
+
+    def test_existing_routes(self):
+        old = reverse("signbank_example_sentence_pairs", args=[42])
+        result = self.client.get(old).json()
+        self.assertEqual(result["pairs"], self.pairs())
+        self.assertTrue(result["canEdit"])
+        self.assertEqual(result["planUrl"], self.url)
+        direct = reverse("signbank_create_example_sentence_pair", args=[42])
+        self.assertEqual(self.client.post(direct, {}).status_code, 409)
+        self.assertEqual(self.pairs(), [])
+
+    def test_video_access(self):
+        pk = self.post("plan", signbank_id=42, text="Mijn zin.")["id"]
+        self.submit(pk, 1)
+        url = reverse("paired_video", args=[pk])
+        response = self.client.get(url)
+        self.assertEqual(b"".join(response.streaming_content), b"fixture")
+        self.user.is_staff = False
+        self.user.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(reverse("paired_data"), {"section": "review"}).status_code, 403)
+
+    def test_publication_default_and_override(self):
+        pk = self.post("plan", signbank_id=42, text="Mijn zin.")["id"]
+        self.assertFalse(workflow.jobs.get(pk=pk).published)
+        self.submit(pk, 1)
+        self.post("approve", id=pk, version=2, published="1")
+        for fields, expected in [({}, True), ({"published": "0"}, False)]:
+            pair, = self.pairs()
+            pk = self.post("plan", signbank_id=42, text="Mijn zin.",
+                           pair_number=1, revision=pair["revision"])["id"]
+            self.submit(pk, 1)
+            rows = self.client.get(reverse("paired_data"), {"section": "review"}).json()["items"]
+            self.assertTrue(rows[0]["published"])
+            self.post("approve", id=pk, version=2, **fields)
+            self.assertEqual(self.pairs()[0]["published"], expected)

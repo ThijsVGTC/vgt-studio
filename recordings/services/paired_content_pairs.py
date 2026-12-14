@@ -420,93 +420,94 @@ def save_pair(
 
     return saved
 
-def delete_pair(
-    content_type,
-    signbank_id,
-    pair_number,
-    expected_revision,
-    signbank_user_id,
-):
-    if type(signbank_id) is not int or signbank_id <= 0:
-        raise ValueError("Ongeldig Signbank-ID.")
-
-    if (
-        type(pair_number) is not int
-        or not 0 <= pair_number <= 2147483647
-    ):
-        raise ValueError("Ongeldig paarnummer.")
-
-    storage = PairedVideoStorage(content_type)
-    archived = None
-
-    with SignbankService().write_connection() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-
-        check_gloss_and_user(
-            conn,
-            signbank_id,
-            signbank_user_id,
-        )
-
-        rows = read_notes(
-            content_type,
-            conn,
-            signbank_id,
-            pair_number,
-        )
-
-        if not rows:
-            raise ValueError(
-                "Dit paar bestaat niet meer. "
-                "Laad de gegevens opnieuw."
-            )
-
-        current = pair_data(content_type, pair_number, rows)
-
-        if current["ambiguous"]:
-            raise ValueError(
-                "De koppeling van dit paar moet "
-                "eerst worden nagekeken."
-            )
-
-        if expected_revision != current["revision"]:
-            raise ValueError(
-                "Dit paar is ondertussen gewijzigd. "
-                "Laad de gegevens opnieuw."
-            )
-
-        if current["videos"]:
-            video_url = current["videos"][0]["text"].strip()
-
-            if video_url:
-                archived = storage.archive(video_url)
-
-        conn.execute(
-            """
-            DELETE FROM dictionary_definition
-            WHERE gloss_id = ?
-              AND count = ?
-              AND LOWER(TRIM(role)) IN (?, ?)
-            """,
-            (
-                signbank_id,
-                pair_number,
-                content_type.video_role.lower(),
-                content_type.text_role.lower(),
-            ),
-        )
-
-        update_last_author(
-            conn,
-            signbank_id,
-            signbank_user_id,
-        )
-
-    if archived is not None:
-        try:
-            storage.discard_archived(archived)
-        except Exception:
-            logger.exception(
-                "Paar verwijderd en video gearchiveerd; "
-                "opruimen nog niet afgerond."
-            )
+# verwijderd stukje + waarom: geen actieve route verwijdert een paar. Behouden voor een latere uitbreiding.
+# def delete_pair(
+#     content_type,
+#     signbank_id,
+#     pair_number,
+#     expected_revision,
+#     signbank_user_id,
+# ):
+#     if type(signbank_id) is not int or signbank_id <= 0:
+#         raise ValueError("Ongeldig Signbank-ID.")
+#
+#     if (
+#         type(pair_number) is not int
+#         or not 0 <= pair_number <= 2147483647
+#     ):
+#         raise ValueError("Ongeldig paarnummer.")
+#
+#     storage = PairedVideoStorage(content_type)
+#     archived = None
+#
+#     with SignbankService().write_connection() as conn:
+#         conn.execute("BEGIN IMMEDIATE")
+#
+#         check_gloss_and_user(
+#             conn,
+#             signbank_id,
+#             signbank_user_id,
+#         )
+#
+#         rows = read_notes(
+#             content_type,
+#             conn,
+#             signbank_id,
+#             pair_number,
+#         )
+#
+#         if not rows:
+#             raise ValueError(
+#                 "Dit paar bestaat niet meer. "
+#                 "Laad de gegevens opnieuw."
+#             )
+#
+#         current = pair_data(content_type, pair_number, rows)
+#
+#         if current["ambiguous"]:
+#             raise ValueError(
+#                 "De koppeling van dit paar moet "
+#                 "eerst worden nagekeken."
+#             )
+#
+#         if expected_revision != current["revision"]:
+#             raise ValueError(
+#                 "Dit paar is ondertussen gewijzigd. "
+#                 "Laad de gegevens opnieuw."
+#             )
+#
+#         if current["videos"]:
+#             video_url = current["videos"][0]["text"].strip()
+#
+#             if video_url:
+#                 archived = storage.archive(video_url)
+#
+#         conn.execute(
+#             """
+#             DELETE FROM dictionary_definition
+#             WHERE gloss_id = ?
+#               AND count = ?
+#               AND LOWER(TRIM(role)) IN (?, ?)
+#             """,
+#             (
+#                 signbank_id,
+#                 pair_number,
+#                 content_type.video_role.lower(),
+#                 content_type.text_role.lower(),
+#             ),
+#         )
+#
+#         update_last_author(
+#             conn,
+#             signbank_id,
+#             signbank_user_id,
+#         )
+#
+#     if archived is not None:
+#         try:
+#             storage.discard_archived(archived)
+#         except Exception:
+#             logger.exception(
+#                 "Paar verwijderd en video gearchiveerd; "
+#                 "opruimen nog niet afgerond."
+#             )
