@@ -166,3 +166,11 @@ Vijf tests met tijdelijke bestanden en een gesimuleerde Drive zijn beschikbaar v
 ## Ontvanger na de testfase
 
 De productieconfiguratie in compose.yaml geeft standaard EXAMPLE_TEST_MODE=0 door voor Caro Brosens (caro.brosens@vgtc.be). Een expliciete waarde 1 in de omgeving activeert de testmodus voor Thijs. De aparte testomgeving work/test.yaml blijft in testmodus. Stel voor echte bezorging de SMTP-variabelen uit de sectie over meldingen in en maak de webcontainer opnieuw aan.
+
+## Gedeelde mail voor nieuwe paren
+
+De productieconfiguratie in compose.yaml gebruikt standaard smtp-relay.gmail.com op poort 587 met STARTTLS en IP-verificatie. Laat EXAMPLE_SMTP_USER en EXAMPLE_SMTP_PASSWORD leeg. Afzender is VGT Studio <studio@vgtc.be>. De standaardconsole voor andere Django-berichten blijft behouden.
+
+recordings/services/notification_mail.py verzorgt de mail voor nieuwe voorbeeldzinparen en nieuwe etymologieparen. Bij etymologie start de mail na opslag van een nieuwe melding door de scan. De eerste inventarisatie en herhaalde scans sturen geen berichten. Mislukte bezorging wordt gelogd en niet automatisch herhaald.
+
+Controleer op de server EXAMPLE_TEST_MODE=0, ETYMOLOGY_NOTIFICATION_RECIPIENT=sam.vertraete@vgtc.be en EXAMPLE_STUDIO_URL. De ontvanger voor voorbeeldzinnen is caro.brosens@vgtc.be. Een bestaande omgevingsvariabele voor etymologie heeft voorrang. Na de update moet de webcontainer opnieuw worden aangemaakt met de actuele Compose-configuratie. De aparte testomgeving work/test.yaml blijft in testmodus.

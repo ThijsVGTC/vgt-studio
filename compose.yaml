@@ -19,11 +19,16 @@ services:
       EXAMPLE_TEST_MODE: "${EXAMPLE_TEST_MODE:-0}"
       EXAMPLE_RECIPIENT: "caro.brosens@vgtc.be"
       EXAMPLE_STUDIO_URL: "${EXAMPLE_STUDIO_URL:-https://studio.vlaamsegebarentaal.be}"
-      EXAMPLE_SMTP_HOST: "${EXAMPLE_SMTP_HOST:-}"
+      # verwijderd stukje + waarom: gebruik in productie de geteste Google-relay.
+      #       EXAMPLE_SMTP_HOST: "${EXAMPLE_SMTP_HOST:-}"
+      # Gedeelde meldingen via de Google Workspace-relay met IP-verificatie en STARTTLS.
+      EXAMPLE_SMTP_HOST: "${EXAMPLE_SMTP_HOST:-smtp-relay.gmail.com}"
       EXAMPLE_SMTP_PORT: "${EXAMPLE_SMTP_PORT:-587}"
       EXAMPLE_SMTP_USER: "${EXAMPLE_SMTP_USER:-}"
       EXAMPLE_SMTP_PASSWORD: "${EXAMPLE_SMTP_PASSWORD:-}"
-      EXAMPLE_FROM: "${EXAMPLE_FROM:-}"
+      # verwijderd stukje + waarom: de Studio-mailbox is nu beschikbaar.
+      #       EXAMPLE_FROM: "${EXAMPLE_FROM:-}"
+      EXAMPLE_FROM: "${EXAMPLE_FROM:-VGT Studio <studio@vgtc.be>}"
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET}
       SIGNBANK_CRON_TOKEN: ${SIGNBANK_CRON_TOKEN}

@@ -12,6 +12,8 @@ from recordings.models import (
     SignbankEntry,
     StudioNotification,
 )
+from .notification_mail import send_etymology_notification
+from functools import partial
 from .signbank_service import SignbankService
 
 
@@ -123,6 +125,8 @@ def _scan(recipient_email):
             )
 
             if notification_created:
+                # Alleen een nieuw, definitief opgeslagen bericht krijgt een mail.
+                transaction.on_commit(partial(send_etymology_notification, recipient_email, gloss, pair_number))
                 notification_count += 1
 
         now = timezone.now()

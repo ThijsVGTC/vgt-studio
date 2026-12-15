@@ -417,3 +417,19 @@ class PairedTests(TestCase):
             notify_new(42, "TEST", 1)
             self.assertEqual(StudioNotification.objects.get().recipient_email, recipient)
             self.assertEqual([message.to for message in mail.outbox], [[recipient]])
+
+    def test_etymology_mail_only_new_after_baseline(self):
+        from django.core import mail
+        from .services.etymology_notifications import _scan
+        recipient = "sam.vertraete@vgtc.be"
+        with self.settings(EXAMPLE_TEST_MODE=False, MAILERS={
+                "default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertTrue(_scan(recipient)["baseline"])
+                with sqlite3.connect(os.environ["SIGNBANK_DB_PATH"]) as db:
+                    db.execute("INSERT INTO dictionary_definition VALUES(NULL,42,'etymology_text','Test',1,0)")
+                self.assertEqual(_scan(recipient)["notifications"], 1)
+                self.assertEqual(_scan(recipient)["notifications"], 0)
+                self.assertFalse(mail.outbox)
+            self.assertEqual([msg.to for msg in mail.outbox], [[recipient]])
+            self.assertIn("/signbank/etymologie/?q=TEST", mail.outbox[0].body)
