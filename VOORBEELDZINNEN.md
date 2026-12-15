@@ -135,3 +135,30 @@ git push -u origin feature/voorbeeldzinnen-react
 - recordings/etymology_status_views.py en etymology_list_data.py houden de redactionele status per voorbeeldzin apart bij. Een lopende opname heeft voorrang. Na een inhoudswijziging geldt de handmatige status van de vorige tekst of video niet meer.
 - recordings/views.py stuurt oude controlelinks naar dezelfde React-pagina. recordings/gloss_review.py levert indiener en tijd voor nieuwe uploads. Historische indiengegevens blijven leeg. frontend/etymology-video-review.jsx plaatst de gebaarinformatie onder de video’s. De knoppen blijven tijdens het opslaan zichtbaar en tijdelijk uitgeschakeld.
 - Migraties 0016 en 0017 worden automatisch uitgevoerd door Start-VGT-Test.command. Ze voegen indiengegevens en een tabel voor werkstatussen toe aan de Studio-database. Geen wijziging aan het Signbank-schema.
+
+## Versie 7 – Google Drive voor het archief van voorbeeldzinnen
+
+Bij het vervangen of verwijderen van een lokaal voorbeeldzinpaar bewaart Studio de vorige video in mov/vbzvideo. De actieve bestanden in signbank/writable/vbzvideo vallen buiten deze taak. De overdracht naar Google Drive gebeurt bij de volgende geplande uitvoering van scripts/upload_signbank_archives.py op de host. Het doel is vgtc:signbank/vbzvideo met dezelfde submappen en unieke bestandsnamen.
+
+### Activering in Plesk
+
+Werk het script op de server bij. Controleer het commando van de bestaande taak en gebruik hetzelfde Python-pad, dezelfde gebruiker en dezelfde rclone-configuratie.
+
+- Draait het script al met --apply zonder --root of --remote? De standaardtaak neemt nu ook het voorbeeldzinarchief mee zodra de map bestaat. Voeg geen tweede taak toe.
+- Gebruikt de taak --root of --remote? Laat die bestaande taak staan. Maak een kopie voor voorbeeldzinnen, vervang de bron- en doelargumenten door --voorbeeldzinnen en behoud een eventuele --rclone optie. De afzonderlijke etymologietaak blijft ongewijzigd.
+
+Draai vanuit de projectmap eerst de voorvertoning nadat er een archiefbestand bestaat.
+
+```sh
+python3 scripts/upload_signbank_archives.py --voorbeeldzinnen
+```
+
+Controleer of de bron /var/www/vhosts/vlaamsegebarentaal.be/mov/vbzvideo is en de bestemming vgtc:signbank/vbzvideo. Gebruik voor de afzonderlijke geplande taak het absolute pad naar het script en voeg --apply toe.
+
+```sh
+python3 scripts/upload_signbank_archives.py --voorbeeldzinnen --apply
+```
+
+Met --apply verwijdert het script de lokale archiefkopie pas na controle van grootte, MD5, Drive-ID en de ongewijzigde lokale inhoud. Het bewijs staat in mov/signbank-drive-backup.jsonl. Bij mislukte verificatie blijft de lokale kopie behouden voor een volgende poging. Zonder --apply worden geen video's geüpload of verwijderd.
+
+Vijf tests met tijdelijke bestanden en een gesimuleerde Drive zijn beschikbaar via `python3 -m unittest scripts.test_upload_signbank_archives`.

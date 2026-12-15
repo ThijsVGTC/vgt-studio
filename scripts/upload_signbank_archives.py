@@ -92,20 +92,66 @@ def upload_one(path, root, remote_root, binary, log_path):
     return remote
 
 
+# De archiefmap en Drive-map horen bij elkaar. Gebruik nooit de actieve Signbank-map.
+ARCHIVE_BASE = Path("/var/www/vhosts/vlaamsegebarentaal.be/mov")
+DRIVE_BASE = "vgtc:signbank"
+EXAMPLES = "vbzvideo"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="Upload, controleer en verwijder lokale kopieën.")
-    parser.add_argument("--root", type=Path, default=Path("/var/www/vhosts/vlaamsegebarentaal.be/mov/glossvideo"))
-    parser.add_argument("--remote", default="vgtc:signbank/glossvideo")
+    # verwijderd stukje + waarom: voorkom dat voorbeeldzinnen bij de gewone gebaren op Drive belanden.
+    #     parser.add_argument("--root", type=Path, default=Path("/var/www/vhosts/vlaamsegebarentaal.be/mov/glossvideo"))
+    #     parser.add_argument("--remote", default="vgtc:signbank/glossvideo")
+    parser.add_argument("--root", type=Path, help="Eén expliciete archiefmap.")
+    parser.add_argument("--remote", help="Drive-doel voor één expliciete archiefmap.")
+    parser.add_argument("--voorbeeldzinnen", action="store_true",
+                        help="Verwerk alleen mov/vbzvideo naar vgtc:signbank/vbzvideo.")
     parser.add_argument("--rclone", type=Path, default=Path.home() / ".local/bin/rclone")
     args = parser.parse_args()
-    root = args.root.resolve()
-    if not root.is_dir():
-        parser.error("De archiefmap bestaat niet: " + str(root))
+    # verwijderd stukje + waarom: de standaardtaak neemt ook het voorbeeldzinarchief mee.
+    #     root = args.root.resolve()
+    #     if not root.is_dir():
+    #         parser.error("De archiefmap bestaat niet: " + str(root))
+    custom = args.root is not None or args.remote is not None
+    if args.voorbeeldzinnen and custom:
+        parser.error("Gebruik --voorbeeldzinnen zonder --root of --remote.")
+    if args.voorbeeldzinnen:
+        jobs = [(ARCHIVE_BASE / EXAMPLES, f"{DRIVE_BASE}/{EXAMPLES}")]
+    elif custom:
+        # Bestaande aparte Plesk-taken blijven beperkt tot de opgegeven bron.
+        jobs = [(args.root or ARCHIVE_BASE / "glossvideo", args.remote or f"{DRIVE_BASE}/glossvideo")]
+    else:
+        jobs = [(ARCHIVE_BASE / "glossvideo", f"{DRIVE_BASE}/glossvideo")]
+        # Deze map ontstaat pas bij de eerste vervanging of verwijdering.
+        if (ARCHIVE_BASE / EXAMPLES).exists() or (ARCHIVE_BASE / EXAMPLES).is_symlink():
+            jobs.append((ARCHIVE_BASE / EXAMPLES, f"{DRIVE_BASE}/{EXAMPLES}"))
     if args.apply and (not args.rclone.is_file() or not os.access(args.rclone, os.X_OK)):
         parser.error("Rclone is niet uitvoerbaar: " + str(args.rclone))
-    if ":" not in args.remote:
-        parser.error("Gebruik een rclone-doel, bijvoorbeeld vgtc:signbank/glossvideo.")
+    # verwijderd stukje + waarom: controleer elk archief apart.
+    #     if ":" not in args.remote:
+    #         parser.error("Gebruik een rclone-doel, bijvoorbeeld vgtc:signbank/glossvideo.")
+    failed = False
+    for folder, destination in jobs:
+        if ":" not in destination:
+            parser.error("Gebruik een rclone-doel, bijvoorbeeld vgtc:signbank/vbzvideo.")
+        if folder.is_symlink() or not folder.is_dir():
+            print(f"Geen geldige archiefmap: {folder}", flush=True)
+            failed = True
+            continue
+        try:
+            if process_archive(folder.resolve(), destination, args.apply, args.rclone):
+                failed = True
+        except OSError as error:
+            print(f"Archief {folder} niet verwerkt: {error}", flush=True)
+            failed = True
+    return int(failed)
+
+
+def process_archive(root, destination, apply, binary):
+    # Elke map heeft een eigen vergrendeling. Een fout blokkeert de andere map niet.
+    print(f"Archief {root} -> {destination}", flush=True)
 
     log_path = root.parent / "signbank-drive-backup.jsonl"
     with (root / ".upload.lock").open("a+b") as lock:
@@ -127,19 +173,29 @@ def main():
                 if path.is_symlink():
                     raise ValueError("Symbolische koppelingen worden niet verwerkt.")
                 path.resolve().relative_to(root)
-                if not args.apply:
-                    print("VOORBEELD: " + str(relative) + " -> " + args.remote.rstrip("/") + "/" + relative.as_posix(), flush=True)
+                # verwijderd stukje + waarom: gebruik de parameters van dit archief.
+                #                 if not args.apply:
+                if not apply:
+                    # verwijderd stukje + waarom: gebruik de parameters van dit archief.
+                    #                     print("VOORBEELD: " + str(relative) + " -> " + args.remote.rstrip("/") + "/" + relative.as_posix(), flush=True)
+                    print("VOORBEELD: " + str(relative) + " -> " + destination.rstrip("/") + "/" + relative.as_posix(), flush=True)
                 else:
-                    remote = upload_one(path, root, args.remote, args.rclone, log_path)
+                    # verwijderd stukje + waarom: gebruik de parameters van dit archief.
+                    #                     remote = upload_one(path, root, args.remote, args.rclone, log_path)
+                    remote = upload_one(path, root, destination, binary, log_path)
                     print("GECONTROLEERD EN LOKAAL VERWIJDERD: " + remote, flush=True)
                 count += 1
             except Exception as error:
                 failures += 1
                 print("FOUT: " + str(relative) + ": " + str(error), flush=True)
-                if args.apply:
+                # verwijderd stukje + waarom: gebruik de parameters van dit archief.
+                #                 if args.apply:
+                if apply:
                     audit(log_path, "error", file=relative.as_posix(), message=str(error))
 
-        label = "Verwerkt" if args.apply else "Gevonden (niets geüpload of verwijderd)"
+        # verwijderd stukje + waarom: gebruik de parameters van dit archief.
+        #         label = "Verwerkt" if args.apply else "Gevonden (niets geüpload of verwijderd)"
+        label = "Verwerkt" if apply else "Gevonden (niets geüpload of verwijderd)"
         print(f"{label}: {count}; fouten: {failures}", flush=True)
         return 1 if failures else 0
 
