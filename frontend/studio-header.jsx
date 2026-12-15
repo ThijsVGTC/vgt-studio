@@ -1,5 +1,7 @@
 import { Tab, Tabs } from "@mui/material";
-import { PairedWorkspace } from "./paired-workspace.jsx";
+// verwijderd stukje + waarom: de schermen voor etymologie en voorbeeldzin zijn nu gedeeld.
+// import { PairedWorkspace } from "./paired-workspace.jsx";
+
 import React, { useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -29,6 +31,16 @@ const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
 
 // De drie controles behouden hun eigen URL, filters en terugknop.
+function RecordingTabs({ view }) {
+    const current = view === "examples_record" ? 2 : view === "etymology_recording_list" ? 1 : 0;
+    return <Tabs value={current} variant="scrollable" aria-label="Opnames"
+        sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}>
+        <Tab component="a" label="Gebaar" href={links.recordings} />
+        <Tab component="a" label="Etymologie" href={links.etymologyRecordings} />
+        <Tab component="a" label="Voorbeeldzin" href={links.examplesRecord} />
+    </Tabs>;
+}
+
 function ReviewTabs({ view }) {
     const current = view === "examples_review" ? 1 : view === "etymology_video_review" ? 2 : 0;
     return <Tabs value={current} variant="scrollable" aria-label="Videocontrole"
@@ -148,6 +160,7 @@ function StudioHeader() {
     const signbankTable = document.getElementById("signbank-react-table");
     const signbankDetail = document.getElementById("signbank-react-detail");
     const recordingList = document.getElementById("recordings-react-list");
+    const recordingTabs = document.getElementById("recording-tabs");
     const reviewTabs = document.getElementById("video-review-tabs");
     const pairedRoot = document.getElementById("paired-content-root");
     const etymologyRecordings = document.getElementById("etymology-recordings-react-list");
@@ -245,19 +258,23 @@ function StudioHeader() {
                                         [
                                             "Opnames",
                                             links.recordings,
-                                            view === "recording_list",
+                                            // verwijderd stukje + waarom: één link voor opnames en één gezamenlijke bulk-upload.
+                                            //                                             view === "recording_list",
+                                            //                                         ],
+                                            //                                         [
+                                            //                                             "Etymologie",
+                                            //                                             links.etymologyRecordings,
+                                            //                                             view === "etymology_recording_list",
+                                            //                                         ],
+                                            //                                         ["Voorbeeldzinnen", links.examplesRecord, view === "examples_record"],
+                                            //                                         [
+                                            //                                             "Bulk-upload etymologie",
+                                            //                                             links.etymologyBulkUpload,
+                                            //                                             view === "etymology_bulk_upload",
+                                            //                                         ],
+                                            ["recording_list", "etymology_recording_list", "examples_record"].includes(view),
                                         ],
-                                        [
-                                            "Etymologie",
-                                            links.etymologyRecordings,
-                                            view === "etymology_recording_list",
-                                        ],
-                                        ["Voorbeeldzinnen", links.examplesRecord, view === "examples_record"],
-                                        [
-                                            "Bulk-upload etymologie",
-                                            links.etymologyBulkUpload,
-                                            view === "etymology_bulk_upload",
-                                        ],
+                                        ["Bulk-upload", links.bulkUpload, ["paired_bulk", "etymology_bulk_upload"].includes(view)],
                                         [
                                             "Opnamereeksen",
                                             links.series,
@@ -446,10 +463,18 @@ function StudioHeader() {
             {/* verwijderd stukje + waarom: de lijst gebruikt dezelfde tabel als etymologie.
             {pairedRoot && createPortal(<PairedWorkspace routes={pairedRoot.dataset} />, pairedRoot)}
             */}
+            {recordingTabs && createPortal(<RecordingTabs view={view} />, recordingTabs)}
             {reviewTabs && createPortal(<ReviewTabs view={view} />, reviewTabs)}
+            {/* verwijderd stukje + waarom: beide typen gebruiken dezelfde schermen met eigen gegevens.
             {pairedRoot && createPortal(pairedRoot.dataset.section === "list"
                 ? <EtymologyList examples dataUrl={pairedRoot.dataset.table} listUrl={pairedRoot.dataset.list} />
                 : <PairedWorkspace routes={pairedRoot.dataset} />, pairedRoot)}
+            */}
+            {pairedRoot && createPortal(pairedRoot.dataset.section === "list"
+                ? <EtymologyList examples dataUrl={pairedRoot.dataset.table} listUrl={pairedRoot.dataset.list} />
+                : pairedRoot.dataset.section === "record"
+                    ? <EtymologyRecordingList dataUrl={pairedRoot.dataset.recordings} listUrl={links.examplesRecord} />
+                    : <EtymologyVideoReview dataUrl={pairedRoot.dataset.review} listUrl={links.examplesReview} />, pairedRoot)}
             {etymologyList && createPortal(
                 <EtymologyList
                     dataUrl={etymologyList.dataset.apiUrl}

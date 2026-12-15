@@ -106,7 +106,10 @@
          data-view="{{ request.resolver_match.view_name }}"
          data-notifications-url="{% url 'notification_list' %}"
          data-etymology-recordings="{% url 'etymology_recording_list' %}"
+         {% comment %}verwijderd stukje + waarom: de uploadpagina is gedeeld.
          data-etymology-bulk-upload="{% url 'etymology_bulk_upload' %}"
+         {% endcomment %}
+         data-bulk-upload="{% url 'paired_bulk' %}"
          data-etymology-review="{% url 'etymology_video_review' %}">
     </div>
 
@@ -124,15 +127,24 @@
         src="{% static 'recordings/js/studio-header.js' %}?v=paired-1"
     ></script>
     {% endcomment %}
+    {% comment %}verwijderd stukje + waarom: nieuwe opnameschermen laden.
     <script
         type="module"
         src="{% static 'recordings/js/studio-header.js' %}?v=paired-2"
+    ></script>
+    {% endcomment %}
+    <script
+        type="module"
+        src="{% static 'recordings/js/studio-header.js' %}?v=paired-3"
     ></script>
     {% endif %}
     {% endblock %}
     <main class="site-main">
         <div class="container">
             {% with view=request.resolver_match.view_name %}
+            {% if view == 'recording_list' or view == 'examples_record' or view == 'etymology_recording_list' %}
+            <div id="recording-tabs"></div>
+            {% endif %}
             {% if view == 'video_review_overview' or view == 'video_review' or view == 'video_review_item' or view == 'examples_review' or view == 'etymology_video_review' %}
             <div id="video-review-tabs"></div>
             {% endif %}

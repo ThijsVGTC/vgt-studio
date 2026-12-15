@@ -36,3 +36,5 @@ recordings/static/recordings/js/studio-header.js
 #ARCHIVE
 /media/
 /data/mov/
+# Lokale opnames en databases blijven buiten de build en Git.
+/data/

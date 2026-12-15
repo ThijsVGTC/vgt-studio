@@ -3231,6 +3231,9 @@ def resume_recording_series(request, series_id):
         id=series_id,
     )
 
+    if recording_series.kind == "EXAMPLE":
+        return redirect("example_report", series_id=recording_series.pk)
+
     if recording_series.kind == "ETYMOLOGY":
         return redirect(
             "etymology_series_report",
@@ -3309,6 +3312,9 @@ def restart_recording_series(request, series_id):
         RecordingSeries,
         id=series_id,
     )
+
+    if recording_series.kind == "EXAMPLE":
+        return redirect("example_report", series_id=recording_series.pk)
 
     if recording_series.kind == "ETYMOLOGY":
         return redirect(
@@ -4294,6 +4300,9 @@ def recording_series_report(request, series_id):
         RecordingSeries,
         id=series_id,
     )
+
+    if recording_series.kind == "EXAMPLE":
+        return redirect("example_report", series_id=recording_series.pk)
 
     if recording_series.kind == "ETYMOLOGY":
         return redirect(

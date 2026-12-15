@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { Checkbox, FormControlLabel } from "@mui/material";
 import {
     Alert, Button, CircularProgress, Stack, TextField,
 } from "@mui/material";
@@ -6,6 +7,7 @@ import {
 export function EtymologyVideoReviewActions({
     row, csrfToken, busy, onBusyChange, onReviewed, onRefresh,
 }) {
+    const [published, setPublished] = useState(Boolean(row.published));
     const [remarks, setRemarks] = useState("");
     const [action, setAction] = useState("");
     const [error, setError] = useState("");
@@ -49,6 +51,12 @@ export function EtymologyVideoReviewActions({
         try {
             const body = new FormData();
             body.set("remarks", remarks.trim());
+            if (row.version != null) {
+                body.set("id", row.recordingId);
+                body.set("action", rejecting ? "reject" : "approve");
+                body.set("version", row.version);
+                body.set("published", published ? "1" : "0");
+            }
             body.set("expected_updated_at", row.updatedAt);
 
             const response = await fetch(url, {
@@ -105,6 +113,9 @@ export function EtymologyVideoReviewActions({
 
     return (
         <Stack spacing={2}>
+            {row.version != null && <FormControlLabel label="Publiceren in Signbank"
+                control={<Checkbox checked={published} disabled={working || blocked}
+                    onChange={event => setPublished(event.target.checked)} />} />}
             <TextField
                 label="Controleopmerking"
                 multiline

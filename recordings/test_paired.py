@@ -210,3 +210,91 @@ class PairedTests(TestCase):
         self.assertEqual(pair["texts"][0]["text"], "Nieuwe zin.")
         self.assertTrue(pair["complete"])
         self.assertFalse(pair["published"])
+
+    def test_record_tabs_and_bulk(self):
+        for route in ("recording_list", "etymology_recording_list", "examples_record"):
+            page = self.client.get(reverse(route))
+            self.assertContains(page, 'id="recording-tabs"', count=1)
+            self.assertContains(page, 'data-bulk-upload="/opnames/bulk-upload/"')
+        self.assertContains(self.client.get(reverse("paired_bulk")), 'id="etymology-bulk-upload-react"')
+        self.assertEqual(self.client.get(reverse("paired_bulk_config")).json()["urls"]["submit"],
+                         reverse("paired_bulk_file"))
+
+    def capture(self, pk):
+        import json
+        result = self.client.post(reverse("example_start"), {"recording_ids": json.dumps([pk])}).json()
+        self.assertTrue(result["success"], result)
+        screen = result["redirectUrl"]
+        self.assertContains(self.client.get(screen), "etymology-recording-react-screen")
+        info = self.client.get(screen.replace("/opnemen/", "/opnemen/data/")).json()
+        self.assertTrue(info["series"]["canApprove"])
+        body = {"expected_revision": info["pair"]["revision"], "expected_updated_at": info["recording"]["updatedAt"]}
+        action = info["series"]["approveUrl"]
+        report = self.client.post(action, body).json()
+        self.assertTrue(report["success"], report)
+        self.assertEqual(self.client.post(action, body).status_code, 409)
+        self.assertContains(self.client.get(report["redirectUrl"]), "etymology-series-react-report")
+        return info["recording"]["filename"]
+
+    def upload(self, name, status=200):
+        result = self.client.post(reverse("paired_bulk_file"), {"video": SimpleUploadedFile(name, b"fixture")})
+        self.assertEqual(result.status_code, status, result.content)
+        return result.json()
+
+    def test_series_to_review(self):
+        from django.core import mail
+        from django.core.management import call_command
+        pk = self.post("plan", signbank_id=42, text="Eerste zin.")["id"]
+        listing = reverse("example_recordings_data")
+        row, = self.client.get(listing).json()["rows"]
+        params = dict(recording_by="Tester", recording_date="2026-12-16", expected_updated_at=row["updatedAt"])
+        self.assertTrue(self.client.post(row["planUrl"], params).json()["success"])
+        self.assertEqual(self.client.post(row["planUrl"], params).status_code, 409)
+        row, = self.client.get(listing, {"tab": "PLANNED"}).json()["rows"]
+        self.assertEqual(row["recordingBy"], "Tester")
+        self.upload(row["filename"], 409)
+        name = self.capture(pk)
+        self.assertEqual(name, f"TEST-vbz-nieuw{pk}.mp4")
+        self.upload("TEST-ety-1.mp4", 409)
+        self.upload("TEST-vbz-1.mp4", 409)
+        self.upload("TEST-vbz-nieuw1.mov", 400)
+        self.upload(name)
+        self.upload(name, 409)
+        review = reverse("example_review_data")
+        with patch("recordings.paired_recordings.get_signbank_identity", return_value=True):
+            current, = self.client.get(review).json()["rows"]
+            self.assertTrue(current["canApprove"])
+            self.post("reject", id=pk, version=current["version"], remarks="Nogmaals.")
+            self.assertEqual(len(mail.outbox), 0)
+            row, = self.client.get(listing, {"tab": "PLANNED"}).json()["rows"]
+            self.assertEqual(row["remarks"], "Nogmaals.")
+            self.upload(self.capture(pk))
+            current, = self.client.get(review).json()["rows"]
+            self.post("approve", id=pk, version=current["version"], published="1")
+            self.assertEqual(len(mail.outbox), 1)
+            for code in ("APPROVED", "REJECTED"):
+                old, = self.client.get(review, {"status": code}).json()["rows"]
+                self.assertEqual(old["status"], code)
+                self.assertFalse(old["canApprove"])
+                self.assertEqual(self.client.get(old["newVideoUrl"]).status_code, 200)
+        pair, = self.pairs()
+        self.assertTrue(pair["published"])
+        second = self.post("plan", signbank_id=42, text="Heropname.", pair_number=1, revision=pair["revision"])["id"]
+        self.assertEqual(self.capture(second), "TEST-vbz-1.mp4")
+        self.upload("TEST-vbz-1.mp4")
+        self.assertTrue(self.client.get(review).json()["rows"][0]["published"])
+
+    def test_pause_resume_skip(self):
+        import json
+        ids = [self.post("plan", signbank_id=42, text=t)["id"] for t in ("Een", "Twee")]
+        result = self.client.post(reverse("example_start"), {"recording_ids": json.dumps(ids)}).json()
+        def info(target):
+            return self.client.get(target.replace("/opnemen/", "/opnemen/data/")).json()["series"]
+        first = info(result["redirectUrl"])
+        second = self.client.post(first["skipUrl"], {"remark": "Later"}).json()["redirectUrl"]
+        self.assertEqual(info(second)["skipped"], 1)
+        report = self.client.post(info(second)["stopUrl"]).json()["redirectUrl"]
+        data = self.client.get(report+"data/").json()
+        self.assertEqual(data["status"], "ONDERBROKEN")
+        self.assertEqual(self.client.post(data["urls"]["resume"]).json()["redirectUrl"], second)
+        self.assertEqual(self.client.post(data["urls"]["restart"]).json()["redirectUrl"], result["redirectUrl"])

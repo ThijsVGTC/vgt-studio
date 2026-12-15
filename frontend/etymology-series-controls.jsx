@@ -40,7 +40,10 @@ export function EtymologySeriesControls({ data, selectedIds = [], loading = fals
     return (
         <Paper component="form" variant="outlined" onSubmit={start} sx={{ p: 2 }}>
             <Stack spacing={1.5}>
+                {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                 <Typography component="h2" variant="h6" fontWeight={700}>Opnamereeks Etymologie</Typography>
+                */}
+                <Typography component="h2" variant="h6" fontWeight={700}>Opnamereeks {data.examples ? "Voorbeeldzin" : "Etymologie"}</Typography>
                 {error && <Alert severity="error">{error}</Alert>}
                 {!eligibleTab && <Typography variant="body2">Start een reeks vanuit Ongepland of Gepland.</Typography>}
                 <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">

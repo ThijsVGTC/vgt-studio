@@ -68,7 +68,10 @@ def etymology_bulk_upload_config(request):
         "csrfToken": get_token(request),
         "maxUploadBytes": 250 * 1024 * 1024,
         "urls": {
-            "submit": reverse("etymology_bulk_upload_file"),
+            # verwijderd stukje + waarom: dezelfde upload verwerkt etymologie en voorbeeldzinnen.
+            #             "submit": reverse("etymology_bulk_upload_file"),
+            "submit": reverse("paired_bulk_file"),
+            "examples": reverse("examples_record"),
             "recordingList": reverse("etymology_recording_list"),
         },
     })
@@ -80,7 +83,9 @@ def etymology_bulk_upload_config(request):
 def etymology_bulk_upload_file(request):
     if not can_edit_signbank(request.user):
         return upload_error(
-            "Je mag geen etymologievideo’s uploaden.",
+            # verwijderd stukje + waarom: gedeelde toegangscontrole.
+            #             "Je mag geen etymologievideo’s uploaden.",
+            "Je mag geen video’s uploaden.",
             403,
         )
 
@@ -93,12 +98,17 @@ def etymology_bulk_upload_file(request):
         uploaded.name.replace("\\", "/")
     ).name.strip()
 
+    example = re.fullmatch(r"(.+)-vbz-(nieuw)?([0-9]{1,10})\.mp4", filename, re.IGNORECASE)
+    if example:
+        return upload_example(request, filename, example)
     match = FILENAME_PATTERN.fullmatch(filename)
 
     if not match:
         return upload_error(
-            "Gebruik GLOSS-ety-PAARNUMMER.mp4, "
-            "bijvoorbeeld AA-GENT-A-ety-2.mp4."
+            # verwijderd stukje + waarom: beide typen accepteren.
+            #             "Gebruik GLOSS-ety-PAARNUMMER.mp4, "
+            #             "bijvoorbeeld AA-GENT-A-ety-2.mp4."
+            "Gebruik de bestandsnaam van het opnamescherm met -ety- of -vbz-."
         )
 
     gloss = match.group("gloss").strip()
@@ -332,3 +342,35 @@ def etymology_bulk_upload_file(request):
         "pairNumber": pair_number,
         "message": "Video gekoppeld en klaargezet voor videocontrole.",
     })
+
+
+def upload_example(request, filename, match):
+    from .paired_recordings import source
+    from .paired_views import workflow, State
+    gloss, new, number = match.groups()
+    key = int(number)
+    if key > 2147483647:
+        return upload_error("Ongeldig nummer.")
+    entries = list(SignbankEntry.objects.filter(gloss__iexact=gloss.strip()).only("signbank_id")[:2])
+    if len(entries) != 1:
+        return upload_error("De gloss ontbreekt of is niet uniek.", 409)
+    candidates = workflow.jobs.filter(signbank_id=entries[0].signbank_id, state=State.CAPTURED,
+                                      captured_at__isnull=False)
+    candidates = candidates.filter(pk=key, pair_number=None) if new else candidates.filter(pair_number=key)
+    jobs = list(candidates[:2])
+    if len(jobs) != 1:
+        return upload_error("Er moet precies één goedgekeurde voorbeeldzinopname op upload wachten.", 409)
+    job = jobs[0]
+    try:
+        _, conflict = source(job, {})
+        if conflict:
+            return upload_error(conflict, 409)
+        if not workflow.submit(request, job, bulk=True):
+            return upload_error("Deze opname is ondertussen gewijzigd.", 409)
+    except ValueError as exc:
+        return upload_error(str(exc))
+    except Exception:
+        logger.exception("Voorbeeldzinupload niet bevestigd voor %s", job.pk)
+        return upload_error("Controleer de opnamelijst voor je opnieuw uploadt.", 500, unknown=True)
+    return JsonResponse(dict(success=True, filename=filename, recordingId=job.pk, gloss=job.gloss,
+                             pairNumber=job.pair_number, message="Voorbeeldzin staat klaar voor videocontrole."))

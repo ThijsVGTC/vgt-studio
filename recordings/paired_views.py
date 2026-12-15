@@ -8,6 +8,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from .models import PairedAttempt
 from django.db.models import Q
 from django.http import FileResponse, JsonResponse, Http404
 from django.middleware.csrf import get_token
@@ -29,7 +31,9 @@ State = PairedRecording.State
 
 
 def error(message, status=400):
-    return JsonResponse({"error": message}, status=status)
+    # verwijderd stukje + waarom: het gedeelde beoordelingsscherm verwacht ook bij fouten een expliciete status.
+    #     return JsonResponse({"error": message}, status=status)
+    return JsonResponse({"ok": False, "error": message}, status=status)
 
 
 class PairedWorkflow:
@@ -77,26 +81,67 @@ class PairedWorkflow:
                                pair_number=number, revision=revision)
         return JsonResponse({"id": job.pk})
 
-    def submit(self, request, job):
-        if job.state not in (State.PLANNED, State.REJECTED):
+    # verwijderd stukje + waarom: bewaar per poging het bestand en de beoordeling, ook na heropname.
+    #     def submit(self, request, job):
+    #         if job.state not in (State.PLANNED, State.REJECTED):
+    #             return False
+    #         form = self.form(request.POST, request.FILES)
+    #         if not form.is_valid():
+    #             raise ValueError(" ".join(msg for errors in form.errors.values() for msg in errors))
+    #         if form.cleaned_data["source_type"] not in ("upload", "webcam"):
+    #             raise ValueError("Kies een opname of upload.")
+    #         self.directory.mkdir(parents=True, exist_ok=True)
+    #         target = self.directory / (uuid4().hex + ".mp4")
+    #         with prepare_signbank_video(form.cleaned_data["video"]) as prepared:
+    #             with target.open("xb") as stream, Path(prepared).open("rb") as source:
+    #                 import shutil
+    #                 shutil.copyfileobj(source, stream)
+    #         if self.change(job, state=State.REVIEW, video=target.name, text=form.cleaned_data["text"]):
+    #             if job.video:
+    #                 (self.directory / job.video).unlink(missing_ok=True)
+    #             return True
+    #         target.unlink(missing_ok=True)
+    #         return False
+    def submit(self, request, job, *, bulk=False):
+        allowed = (State.CAPTURED,) if bulk else (State.PLANNED, State.REJECTED)
+        if job.state not in allowed or (bulk and not job.captured_at):
             return False
-        form = self.form(request.POST, request.FILES)
+        fields = {"source_type": "upload", "text": job.text} if bulk else request.POST
+        form = self.form(fields, request.FILES)
         if not form.is_valid():
             raise ValueError(" ".join(msg for errors in form.errors.values() for msg in errors))
         if form.cleaned_data["source_type"] not in ("upload", "webcam"):
             raise ValueError("Kies een opname of upload.")
         self.directory.mkdir(parents=True, exist_ok=True)
         target = self.directory / (uuid4().hex + ".mp4")
-        with prepare_signbank_video(form.cleaned_data["video"]) as prepared:
-            with target.open("xb") as stream, Path(prepared).open("rb") as source:
-                import shutil
-                shutil.copyfileobj(source, stream)
-        if self.change(job, state=State.REVIEW, video=target.name, text=form.cleaned_data["text"]):
-            if job.video:
-                (self.directory / job.video).unlink(missing_ok=True)
+        committed = False
+        try:
+            import shutil
+            with prepare_signbank_video(form.cleaned_data["video"]) as prepared:
+                with target.open("xb") as stream, Path(prepared).open("rb") as source:
+                    shutil.copyfileobj(source, stream)
+            with transaction.atomic():
+                text = form.cleaned_data["text"]
+                if not self.change(job, state=State.REVIEW, video=target.name, text=text):
+                    return False
+                PairedAttempt.objects.create(job=job, video=target.name, text=text,
+                                             uploaded_by=request.user.get_username())
+            committed = True
             return True
-        target.unlink(missing_ok=True)
-        return False
+        finally:
+            if not committed:
+                target.unlink(missing_ok=True)
+
+    def finish_review(self, job, request, state, **fields):
+        with transaction.atomic():
+            if not self.change(job, state=state, reviewed_by=request.user.pk, **fields):
+                return False
+            job.attempts.filter(status="PENDING").update(
+                status="APPROVED" if state == State.APPROVED else "REJECTED",
+                remarks=request.POST.get("remarks", "").strip(), reviewed_at=timezone.now(),
+                reviewed_by=request.user.get_username())
+        return True
+
 
     def approve(self, request, job):
         identity = get_signbank_identity(request.user)
@@ -125,14 +170,22 @@ class PairedWorkflow:
         if job.pair_number is None:
             from .services.example_notifications import notify_new
             warning = notify_new(job.signbank_id, job.gloss, pair["pairNumber"])
-        self.change(job, state=State.APPROVED, pair_number=pair["pairNumber"],
-                    published=published, reviewed_by=request.user.pk, video="")
+        # verwijderd stukje + waarom: werk de poging en de opdracht samen bij.
+        #         self.change(job, state=State.APPROVED, pair_number=pair["pairNumber"],
+        #                     published=published, reviewed_by=request.user.pk, video="")
+        self.finish_review(job, request, State.APPROVED, pair_number=pair["pairNumber"],
+                           published=published, video="")
         try:
-            (self.directory / job.video).unlink(missing_ok=True)
+            # verwijderd stukje + waarom: ook goedgekeurde video’s terug kunnen bekijken.
+            #             (self.directory / job.video).unlink(missing_ok=True)
+            #             call_command
+            # Het bestand blijft beschikbaar in de beveiligde beoordelingshistoriek.
             call_command("sync_signbank", signbank_id=job.signbank_id, verbosity=0)
         except Exception:
             logger.exception("Paar opgeslagen. Controleer tijdelijke video en Studio-sync.")
-            return JsonResponse({"warning": "Opgeslagen. Controleer de Studio-sync en tijdelijke video."})
+            # verwijderd stukje + waarom: bevestig de beoordeling bij een synchronisatiefout.
+            #             return JsonResponse({"warning": "Opgeslagen. Controleer de Studio-sync en tijdelijke video."})
+            return JsonResponse({"ok": True, "warning": "Opgeslagen. Controleer de Studio-sync."})
         # verwijderd stukje + waarom: ook een melding over de mailaflevering teruggeven.
         #         return JsonResponse({"ok": True})
         #
@@ -250,7 +303,9 @@ def action(request, signbank_id=None):
             note = data.get("remarks", "").strip()
             if not 1 <= len(note) <= 5000:
                 return error("Geef een reden van maximaal 5000 tekens.")
-            if workflow.change(job, state=State.REJECTED, remarks=note, reviewed_by=request.user.pk):
+            # verwijderd stukje + waarom: bewaar de reden en zet de opdracht terug in de opnamelijst.
+            #             if workflow.change(job, state=State.REJECTED, remarks=note, reviewed_by=request.user.pk):
+            if workflow.finish_review(job, request, State.REJECTED, remarks=note, captured_at=None):
                 return JsonResponse({"ok": True})
         return error("Actie niet meer mogelijk. Vernieuw de lijst.", 409)
     except Http404:

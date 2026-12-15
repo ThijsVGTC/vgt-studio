@@ -26,6 +26,8 @@ from . import paired_views
 
 from . import example_editor
 
+from . import paired_recordings as paired
+
 urlpatterns = [
     path("signbank/voorbeeldzinnen/data/", etymology_list, {"examples": True}, name="examples_data"),
     path("signbank/voorbeeldzinnen/opnames/", example_editor.bulk, name="examples_bulk"),
@@ -77,6 +79,21 @@ urlpatterns = [
     # verwijderd stukje + waarom: rechtstreeks opslaan omzeilde videocontrole.
     # path("signbank/<int:signbank_id>/voorbeeldzinnen/toevoegen/",create_example_sentence_pair_view,name="signbank_create_example_sentence_pair",),
     path("signbank/<int:signbank_id>/voorbeeldzinnen/toevoegen/",paired_views.action,name="signbank_create_example_sentence_pair",),
+    # Eén bulkpagina accepteert beide typen, ook in dezelfde selectie.
+    path("opnames/bulk-upload/", etymology_bulk_upload_page, name="paired_bulk"),
+    path("opnames/bulk-upload/config/", etymology_bulk_upload_config, name="paired_bulk_config"),
+    path("opnames/bulk-upload/bestand/", etymology_bulk_upload_file, name="paired_bulk_file"),
+    path("opnames/voorbeeldzinnen/data/", paired.recordings, name="example_recordings_data"),
+    path("opnames/voorbeeldzinnen/<int:pk>/planning/", paired.plan, name="example_plan"),
+    path("opnames/voorbeeldzinnen/<int:pk>/opnemen/", paired.screen, name="example_screen"),
+    path("opnames/voorbeeldzinnen/<int:pk>/opnemen/data/", paired.screen, {"data": True}, name="example_screen_data"),
+    path("video-controle/voorbeeldzinnen/data/", paired.review, name="example_review_data"),
+    path("video-controle/voorbeeldzinnen/<int:pk>/video/", paired.attempt_video, name="example_attempt"),
+    path("opnamereeksen/voorbeeldzinnen/start/", paired.start, name="example_start"),
+    path("opnamereeksen/voorbeeldzinnen/<int:series_id>/", paired.report, name="example_report"),
+    path("opnamereeksen/voorbeeldzinnen/<int:series_id>/data/", paired.report, {"data": True}, name="example_report_data"),
+    path("opnamereeksen/voorbeeldzinnen/<int:series_id>/<str:action>/", paired.series_action, name="example_series_action"),
+    path("opnamereeksen/voorbeeldzinnen/<int:series_id>/<int:pk>/<str:action>/", paired.series_action, name="example_capture"),
     path("opnames/etymologie/",etymology_recording_list,name="etymology_recording_list",),
     path("opnames/etymologie/data/",etymology_recording_data,name="etymology_recording_data",),
     path("", RedirectView.as_view(pattern_name="signbank_list"), name="studio_home"),

@@ -56,16 +56,25 @@ export function EtymologySeriesReport({ dataUrl }) {
     return (
         <Stack spacing={2}>
             <Typography component="h1" variant="h4" fontWeight={700}>{data.name}</Typography>
+            {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
             <Typography>Etymologie · {data.statusLabel} · {data.processed} / {data.total} verwerkt · {data.skipped} overgeslagen</Typography>
+            */}
+            <Typography>{data.examples ? "Voorbeeldzin" : "Etymologie"} · {data.statusLabel} · {data.processed} / {data.total} verwerkt · {data.skipped} overgeslagen</Typography>
             {error && <Alert severity="error">{error}</Alert>}
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
                 {data.canEdit && data.status !== "VOLTOOID" && <Button variant="contained" disableElevation disabled={busy} onClick={() => act(data.urls.resume)}>Hervatten</Button>}
                 {data.canEdit && <Button variant="outlined" disabled={busy} onClick={() => act(data.urls.restart, true)}>Herstarten</Button>}
                 <Button href={data.urls.seriesList} disabled={busy}>Alle opnamereeksen</Button>
+                {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                 <Button href={data.urls.recordingList} disabled={busy}>Etymologieopnames</Button>
+                */}
+                <Button href={data.urls.recordingList} disabled={busy}>Terug naar opnames</Button>
             </Stack>
             <TableContainer component={Paper} variant="outlined">
+                {/* verwijderd stukje + waarom: toegankelijke naam geldt voor beide typen.
                 <Table aria-label="Etymologieopnamereeks">
+                */}
+                <Table aria-label="Opnamereeks">
                     <TableHead><TableRow><TableCell>Nr.</TableCell><TableCell>Gloss / paar</TableCell><TableCell>Reeksregel</TableCell><TableCell>Opnamestatus</TableCell></TableRow></TableHead>
                     <TableBody>
                         {data.items.map((item) => <TableRow key={item.id} hover>

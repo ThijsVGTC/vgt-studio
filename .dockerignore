@@ -33,3 +33,5 @@ media/
 frontend/node_modules/
 recordings/static/recordings/js/studio-header.js
 /data/mov/
+# Lokale opnames en databases blijven buiten de build en Git.
+/data/

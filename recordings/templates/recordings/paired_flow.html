@@ -1,0 +1,9 @@
+{% extends "recordings/base.html" %}
+{% block title %}Opnames Voorbeeldzin | VGT Studio{% endblock %}
+{% block content %}
+{% if screen_url %}
+<div id="etymology-recording-react-screen" data-api-url="{{ screen_url }}"></div>
+{% else %}
+<div id="etymology-series-react-report" data-api-url="{{ report_url }}"></div>
+{% endif %}
+{% endblock %}

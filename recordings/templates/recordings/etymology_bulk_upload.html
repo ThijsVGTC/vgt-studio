@@ -1,10 +1,16 @@
 {% extends "recordings/base.html" %}
 
+{% comment %}verwijderd stukje + waarom: de uploadpagina is gedeeld.
 {% block title %}Bulk-upload Etymologie | VGT Studio{% endblock %}
+{% endcomment %}
+{% block title %}Bulk-upload | VGT Studio{% endblock %}
 
 {% block content %}
 <div
     id="etymology-bulk-upload-react"
+    {% comment %}verwijderd stukje + waarom: beide typen gebruiken dezelfde configuratie.
     data-api-url="{% url 'etymology_bulk_upload_config' %}"
+    {% endcomment %}
+    data-api-url="{% url 'paired_bulk_config' %}"
 ></div>
 {% endblock %}

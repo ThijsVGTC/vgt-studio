@@ -41,6 +41,22 @@ python manage.py runserver 127.0.0.1:8000
 4. Via Opnames → Voorbeeldzinnen dien je een video in. Open Videocontrole → Voorbeeldzin. Keur af met reden en dien opnieuw in. Controleer of de publicatiestatus bij heropname vooraf ingevuld en wijzigbaar is.
 5. Bij ‘Opslag controleren’ moet een beheerder eerst de Signbank-gegevens vergelijken met de opname. Er is geen automatische herhaling bij een onbekende schrijfuitkomst.
 
+## Opnames en bulk-upload
+
+Open Opnames → Opnames en kies Gebaar, Etymologie of Voorbeeldzin. Selecteer in Voorbeeldzin een of meer opdrachten onder Ongepland of Gepland. Je kunt ook eerst de planning wijzigen. Start de reeks, kopieer de getoonde bestandsnaam en keur de opname na het stoppen goed. De reeksbediening registreert de voortgang. De externe opname zelf moet je afzonderlijk filmen en exporteren. Voor een afzonderlijke voorbeeldzin blijft rechtstreeks opnemen met de camera of uploaden via Opnemen / uploaden mogelijk.
+
+Gebruik Opnames → Bulk-upload voor één selectie met beide typen MP4, maximaal 250 MB per bestand. Alleen opnames in de wachtlijst voor upload worden gekoppeld.
+
+| Soort | Voorbeeld |
+|---|---|
+| Etymologie, paar 2 | AA-GENT-A-ety-2.mp4 |
+| Bestaande voorbeeldzin, paar 2 | AA-GENT-A-vbz-2.mp4 |
+| Nieuwe voorbeeldzin, opdracht 17 | AA-GENT-A-vbz-nieuw17.mp4 |
+
+Neem de getoonde naam letterlijk over. Bij een nieuw paar kent Signbank het definitieve nummer pas toe na de beoordeling. Ga naar Videocontrole → Voorbeeldzin. Controleer de huidige en de nieuwe video, de tekst en publicatiekeuze. Na afkeuring blijft de poging met reden terug te vinden en verschijnt de opdracht opnieuw onder Gepland of Ongepland.
+
+De migratie 0015_paired_series_attempts voegt planning, koppelingen met reeksen en afzonderlijke videopogingen toe. De eerdere bekende status wordt meegenomen. Videobestanden die eerdere versies al hadden verwijderd, zijn niet terug te halen. Vanaf deze versie blijven gecontroleerde videopogingen bewaard onder data/paired. Houd rekening met extra opslag.
+
 ## Lokale Docker-test op de voorbereide Mac
 
 Stop de bestaande test met Ctrl+C. Start opnieuw met `~/Documents/Codex/2026-12-14/new-chat/Start-VGT-Test.command`. De map testomgeving in het archief bevat een kopie van het startscript en de testconfiguratie, zonder databases of inloggegevens. Het script verwacht de code in app en de testbestanden in work naast het script. Gebruik deze configuratie uitsluitend met kopieën. Bij de oude verwijzing naar dictionary_gloss_tmp maakt prepare_test.py eerst een lokale back-up en controleert het of alle gegevens behouden zijn. Productie is niet gewijzigd. Controleer de verwijzing vóór een productie-installatie afzonderlijk.
@@ -56,6 +72,13 @@ De lokale configuratie houdt EXAMPLE_TEST_MODE op 1. Alleen thijs.vandamme@vgtc.
 - recordings/views.py en services/signbank_creation.py slaan gebaar en eerste paar samen op. recordings/example_editor.py verzorgt bewerken, afspelen en selectie van heropnames.
 - recordings/services/example_notifications.py, notification_views.py en studio/settings.py verzorgen ontvanger, e-mail en doorklikken vanuit meldingen.
 
+## Aanpassingen voor gedeelde opnames en videocontrole
+
+- frontend/studio-header.jsx en recordings/templates/recordings/base.html bevatten de navigatie en tabs.
+- frontend/etymology-recording-list.jsx, etymology-recording-screen.jsx, etymology-series-controls.jsx en etymology-series-report.jsx tonen beide soorten. frontend/paired-workspace.jsx verzorgt de rechtstreekse camera en upload.
+- frontend/etymology-video-review.jsx en etymology-video-review-actions.jsx delen de controletabel en beoordeling. frontend/etymology-bulk-upload.jsx en recordings/etymology_bulk_upload_views.py verwerken gemengde selecties.
+- recordings/paired_recordings.py, paired_views.py, urls.py, views.py en de templates koppelen planning, opnamereeksen, bestanden en beoordelingen. recordings/models.py en migratie 0015 bewaren de afzonderlijke pogingen. De lokale datamap is uitgesloten van Git en Docker-builds.
+
 ## Waar en wat
 
 | Bestand | Wijziging |
@@ -67,12 +90,12 @@ De lokale configuratie houdt EXAMPLE_TEST_MODE op 1. Alleen thijs.vandamme@vgtc.
 | recordings/urls.py | Nieuwe routes. Rechtstreeks toevoegen geblokkeerd om controle te behouden. |
 | recordings/models.py en migrations/0014_paired_recording.py | PairedRecording voor planning, versie, aanvrager, beoordelaar, reden en status. |
 | recordings/paired_views.py | PairedWorkflow, afgeschermde videobestanden en overdracht naar Signbank na goedkeuring. |
-| recordings/test_paired.py | Tien geïsoleerde tests met echte SQLite-paaropslag. Video-omzetting, identiteit en nasynchronisatie zijn gesimuleerd. |
+| recordings/test_paired.py | Dertien geïsoleerde tests met echte SQLite-paaropslag. Video-omzetting, identiteit en nasynchronisatie zijn gesimuleerd. |
 | recordings/services/etymology_video_storage.py | Eerdere code in commentaar bewaard bij de gedeelde opslag uit de voorlopige commit. |
 
 De voorbereiding van 10 december omvat ook recordings/example_sentence_forms.py, example_sentence_pair_views.py, services/example_sentence_video_storage.py, signbank_example_sentence_pairs.py, paired_content_types.py, paired_content_pairs.py, paired_video_storage.py en studio/settings.py. Formulier, rollen, opslag en archiefpaden blijven actief. De drie overbodige modules example_sentence_pair_views.py, example_sentence_video_storage.py en signbank_example_sentence_pairs.py zijn volledig bewaard als commentaar. De nieuwe werkstroom gebruikt de gedeelde get_pairs en save_pair. De oorspronkelijke directe schrijffunctie blijft bewaard en is niet aan een actieve route gekoppeld.
 
-Voor een volgend type zoals betekenis zijn een typeconfiguratie, formulier, routes, labels en een eigen workflow-instantie nodig. De bestaande etymologiewerkstroom behoudt haar eigen schermen. Bulk-upload en opnamereeksen voor voorbeeldzinnen zijn niet inbegrepen.
+Voor een volgend type zoals betekenis zijn een typeconfiguratie, formulier, routes, labels en een eigen workflow-instantie nodig. De opnamelijst, planning, reeksbediening, rapporten en videocontrole delen React-componenten met etymologie.
 
 ## Naar GitHub
 

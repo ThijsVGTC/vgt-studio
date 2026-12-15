@@ -212,7 +212,9 @@ export function EtymologyBulkUpload({ dataUrl }) {
         const names = new Set();
 
         const selected = files.map((file, index) => {
-            const match = /^(.+)-ety-([0-9]+)\.mp4$/i.exec(
+            // verwijderd stukje + waarom: ook voorbeeldzinparen en nieuwe opdrachten herkennen.
+            //             const match = /^(.+)-ety-([0-9]+)\.mp4$/i.exec(
+            const match = /^(.+)-(?:ety-|vbz-(?:nieuw)?)([0-9]+)\.mp4$/i.exec(
                 file.name.trim()
             );
             const nameKey = file.name.trim().toLowerCase();
@@ -226,8 +228,10 @@ export function EtymologyBulkUpload({ dataUrl }) {
                 Number(match[2]) > 2147483647
             ) {
                 message = (
-                    "Gebruik GLOSS-ety-PAARNUMMER.mp4, " +
-                    "bijvoorbeeld AA-GENT-A-ety-2.mp4."
+                    // verwijderd stukje + waarom: instructie voor beide soorten.
+                    //                     "Gebruik GLOSS-ety-PAARNUMMER.mp4, " +
+                    //                     "bijvoorbeeld AA-GENT-A-ety-2.mp4."
+                    "Gebruik de naam van het opnamescherm met -ety- of -vbz-."
                 );
             } else if (
                 !file.size ||
@@ -419,18 +423,31 @@ export function EtymologyBulkUpload({ dataUrl }) {
                    justifyContent="space-between">
                 <Typography component="h1" variant="h4"
                             fontWeight={700}>
+                    {/* verwijderd stukje + waarom: dezelfde batch mag beide typen bevatten.
                     Bulk-upload etymologie
+                    */}
+                    Bulk-upload
                 </Typography>
 
+                {/* verwijderd stukje + waarom: terug naar de juiste opnamelijst.
                 <Button
                     href={config.urls.recordingList}
                     disabled={running}>
                     Etymologieopnames
                 </Button>
+                */}
+                <Stack direction="row" useFlexGap flexWrap="wrap">
+                    <Button disabled={running} href={config.urls.recordingList}>Opnames etymologie</Button>
+                    <Button disabled={running} href={config.urls.examples}>Opnames voorbeeldzin</Button>
+                </Stack>
             </Stack>
 
             <Alert severity="info">
+                {/* verwijderd stukje + waarom: onderscheid tussen bestaand paar en nieuwe opdracht.
                 Gebruik bestandsnamen zoals AA-GENT-A-ety-2.mp4.
+                */}
+                Selecteer etymologie en voorbeeldzinnen samen. Kopieer de naam uit het opnamescherm,
+                bijvoorbeeld AA-GENT-A-ety-2.mp4, AA-GENT-A-vbz-2.mp4 of AA-GENT-A-vbz-nieuw17.mp4.
                 De opname moet bij ‘Opname gemaakt / wacht op upload’
                 staan. De video gaat daarna naar videocontrole.
             </Alert>
@@ -550,10 +567,14 @@ export function EtymologyBulkUpload({ dataUrl }) {
 
             {rows.length > 0 && (
                 <TableContainer component={Paper} variant="outlined">
+                    {/* verwijderd stukje + waarom: gedeelde resultaten.
                     <Table aria-label="Resultaten etymologie bulk-upload"
+                    */}
+                    <Table aria-label="Resultaten bulk-upload"
                            sx={{ minWidth: 850 }}>
                         <TableHead>
                             <TableRow>
+                                <TableCell>Type</TableCell>
                                 <TableCell>Bestand</TableCell>
                                 <TableCell>Grootte</TableCell>
                                 <TableCell>Status</TableCell>
@@ -570,6 +591,8 @@ export function EtymologyBulkUpload({ dataUrl }) {
                                             verticalAlign: "top",
                                         },
                                     }}>
+                                    <TableCell>{/-vbz-(nieuw)?[0-9]+\.mp4$/i.test(row.name.trim())
+                                        ? "Voorbeeldzin" : /-ety-[0-9]+\.mp4$/i.test(row.name.trim()) ? "Etymologie" : "—"}</TableCell>
                                     <TableCell sx={{
                                         maxWidth: 320,
                                         overflowWrap: "anywhere",

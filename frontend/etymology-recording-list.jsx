@@ -5,6 +5,7 @@ import {
     TableContainer, TableHead, TableRow, Tabs,
     TextField, Typography, Checkbox,
 } from "@mui/material";
+import { ExampleVideo } from "./example-pairs.jsx";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
 import {
     EtymologyRecordingPlanDialog,
@@ -46,7 +47,9 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                         ?.includes("application/json")
                 ) {
                     throw new Error(
-                        "Etymologieopnames ophalen mislukt. " +
+                        // verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
+                        //                         "Etymologieopnames ophalen mislukt. " +
+                        "Opnames ophalen mislukt. " +
                         "Controleer of je nog aangemeld bent."
                     );
                 }
@@ -180,7 +183,10 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
             <Stack direction="row" spacing={2} alignItems="center"
                    role="status" sx={{ py: 3 }}>
                 <CircularProgress size={24} />
+                {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                 <Typography>Etymologieopnames laden…</Typography>
+                */}
+                <Typography>Opnames laden…</Typography>
             </Stack>
         );
     }
@@ -191,7 +197,10 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                    justifyContent="space-between"
                    alignItems="center" spacing={1}>
                 <Typography component="h1" variant="h4" fontWeight={700}>
+                    {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     Opnames Etymologie
+                    */}
+                    Opnames {data.examples ? "Voorbeeldzin" : "Etymologie"}
                 </Typography>
                 <Typography variant="body2">
                     <strong>{data.filteredCount} resultaten</strong>
@@ -205,7 +214,9 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                     onChange={(_, value) => changeTab(value)}
                     variant="scrollable"
                     scrollButtons="auto"
-                    aria-label="Status etymologieopnames"
+                    // verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
+                    //                     aria-label="Status etymologieopnames"
+                    aria-label="Opnamestatus"
                 >
                     {data.tabs.map((tab) => (
                         <Tab key={tab.value} value={tab.value}
@@ -246,7 +257,10 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                 />
             )}
             <TableContainer component={Paper} variant="outlined">
+                {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                 <Table aria-label="Etymologieopnames"
+                */}
+                <Table aria-label="Opnames"
                        sx={{ minWidth: 1100 }}>
                     <TableHead>
                         <TableRow>
@@ -311,11 +325,19 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                                         </Typography>
                                         <Link href={row.etymologyUrl}
                                               variant="body2">
+                                            {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                                             Bekijk etymologie
+                                            */}
+                                            {data.examples ? "Bekijk voorbeeldzinnen" : "Bekijk etymologie"}
                                         </Link>
+                                        {row.filename && <Typography component="code" variant="caption"
+                                            sx={{ overflowWrap: "anywhere", userSelect: "all" }}>{row.filename}</Typography>}
                                         {row.sourceMissing && (
                                             <Alert severity="warning">
+                                                {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                                                 Dit paar is niet gevonden
+                                                */}
+                                                Dit paar is gewijzigd of ontbreekt
                                                 in Signbank.
                                             </Alert>
                                         )}
@@ -327,7 +349,7 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                                         {row.videos.length === 0 && "Geen video"}
                                         {row.videos.map((video) => (
                                             video.text.trim() ? (
-                                                <EtymologyPlayer
+                                                data.examples ? <ExampleVideo key={video.id} video={video} /> : <EtymologyPlayer
                                                     key={video.id}
                                                     url={video.text.trim()}
                                                     resolveUrl={data.urls.vimeoPreview}
@@ -414,7 +436,10 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                         {data.rows.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={data.canEdit ? 9 : 8}>
+                                    {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                                     Geen etymologieopnames gevonden.
+                                    */}
+                                    Geen opnames gevonden.
                                 </TableCell>
                             </TableRow>
                         )}

@@ -4,6 +4,7 @@
 {# Django geeft alleen de routes door. React beheert de volledige werkstroom. #}
 <div id="paired-content-root" data-section="{{ section }}"
      data-table="{% url 'examples_data' %}" data-list="{% url 'signbank_examples' %}"
+     data-recordings="{% url 'example_recordings_data' %}" data-review="{% url 'example_review_data' %}"
      data-api="{% url 'paired_data' %}" data-action="{% url 'paired_action' %}"
      data-detail="{% url 'paired_detail' 0 %}"></div>
 {% endblock %}

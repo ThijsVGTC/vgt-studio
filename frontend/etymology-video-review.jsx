@@ -7,6 +7,7 @@ import {
     TableCell, TableContainer, TableHead, TableRow,
     Tabs, TextField, Typography,
 } from "@mui/material";
+import { ExampleVideo } from "./example-pairs.jsx";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
 
 const dateFormat = new Intl.DateTimeFormat("nl-BE", {
@@ -256,7 +257,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                    justifyContent="space-between">
                 <Typography component="h1" variant="h4"
                             fontWeight={700}>
+                    {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     Videocontrole Etymologie
+                    */}
+                    Videocontrole {data.examples ? "Voorbeeldzin" : "Etymologie"}
                 </Typography>
 
                 <Stack direction="row" spacing={1}
@@ -273,7 +277,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                     </Button>
 
                     <Button href={data.urls.recordings}>
+                        {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                         Etymologieopnames
+                        */}
+                        {data.examples ? "Voorbeeldzinopnames" : "Etymologieopnames"}
                     </Button>
                 </Stack>
             </Stack>
@@ -343,7 +350,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
             )}
 
             <TableContainer component={Paper} variant="outlined">
+                {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                 <Table aria-label="Videocontrole etymologie"
+                */}
+                <Table aria-label="Videocontrole"
                        sx={{ minWidth: 950 }}>
                     <TableHead>
                         <TableRow>
@@ -470,7 +480,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                 maxWidth="lg"
             >
                 <DialogTitle>
+                    {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     {reviewRow?.gloss || "Etymologie"}
+                    */}
+                    {reviewRow?.gloss || (data.examples ? "Voorbeeldzin" : "Etymologie")}
                     {" — paar "}{reviewRow?.pairNumber}
                 </DialogTitle>
 
@@ -539,7 +552,7 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                                 video.text.trim()
                                             )
                                             .map((video) => (
-                                                <EtymologyPlayer
+                                                data.examples ? <ExampleVideo key={video.id} video={video} /> : <EtymologyPlayer
                                                     key={`${video.id}:${video.text}`}
                                                     url={video.text.trim()}
                                                     resolveUrl={

@@ -332,6 +332,7 @@ class RecordingSeries(models.Model):
         max_length=20,
         choices=[
             ("GLOSS", "Gebaren"),
+            ("EXAMPLE", "Voorbeeldzin"),
             ("ETYMOLOGY", "Etymologie"),
         ],
         default="GLOSS",
@@ -386,6 +387,11 @@ class RecordingSeriesItem(models.Model):
         blank=True,
     )
 
+    paired_recording = models.ForeignKey(
+        "PairedRecording", on_delete=models.PROTECT, related_name="series_items",
+        null=True, blank=True,
+    )
+
     etymology_recording = models.ForeignKey(
         "EtymologyRecording",
         on_delete=models.PROTECT,
@@ -423,16 +429,24 @@ class RecordingSeriesItem(models.Model):
                 fields=["series", "etymology_recording"],
                 name="unique_etymology_item_per_series",
             ),
+            # verwijderd stukje + waarom: ook een voorbeeldzin mag het enige doel van een reeksregel zijn.
+            #             models.CheckConstraint(
+            #                 condition=(
+            #                     models.Q(
+            #                         recording_item__isnull=False,
+            #                         etymology_recording__isnull=True,
+            #                     )
+            #                     | models.Q(
+            #                         recording_item__isnull=True,
+            #                         etymology_recording__isnull=False,
+            #                     )
+            #                 ),
+            models.UniqueConstraint(fields=["series", "paired_recording"], name="unique_paired_in_series"),
             models.CheckConstraint(
                 condition=(
-                    models.Q(
-                        recording_item__isnull=False,
-                        etymology_recording__isnull=True,
-                    )
-                    | models.Q(
-                        recording_item__isnull=True,
-                        etymology_recording__isnull=False,
-                    )
+                    models.Q(recording_item__isnull=False, etymology_recording__isnull=True, paired_recording__isnull=True)
+                    | models.Q(recording_item__isnull=True, etymology_recording__isnull=False, paired_recording__isnull=True)
+                    | models.Q(recording_item__isnull=True, etymology_recording__isnull=True, paired_recording__isnull=False)
                 ),
                 name="recording_series_item_exactly_one_target",
             ),
@@ -442,7 +456,9 @@ class RecordingSeriesItem(models.Model):
         target = (
             self.recording_item
             if self.recording_item_id is not None
-            else self.etymology_recording
+            # verwijderd stukje + waarom: de derde soort opname tonen.
+            #             else self.etymology_recording
+            else self.etymology_recording or self.paired_recording
         )
 
         return (
@@ -927,12 +943,16 @@ class EtymologyVideoAttempt(models.Model):
 # Gedeelde werkvoorraad voor video-tekstparen. Signbank blijft de bron na goedkeuring.
 class PairedRecording(models.Model):
     class State(models.TextChoices):
+        CAPTURED = "captured", "Opname gemaakt / wacht op upload"
         PLANNED = "planned", "Te filmen"
         REVIEW = "review", "Te controleren"
         REJECTED = "rejected", "Afgekeurd"
         SAVING = "saving", "Opslag controleren"
         APPROVED = "approved", "Goedgekeurd"
 
+    recording_by = models.CharField(max_length=150, blank=True)
+    recording_date = models.DateField(null=True, blank=True)
+    captured_at = models.DateTimeField(null=True, blank=True)
     kind = models.CharField(max_length=40, db_index=True)
     signbank_id = models.PositiveIntegerField(db_index=True)
     gloss = models.CharField(max_length=255)
@@ -948,3 +968,23 @@ class PairedRecording(models.Model):
     created_by = models.PositiveIntegerField()
     reviewed_by = models.PositiveIntegerField(null=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class PairedAttempt(models.Model):
+    """Eén beoordeling per ingediende video. Een nieuwe poging bewaart de vorige."""
+    job = models.ForeignKey(PairedRecording, related_name="attempts", on_delete=models.PROTECT)
+    video = models.CharField(max_length=80, blank=True)
+    text = models.TextField()
+    status = models.CharField(max_length=20, choices=EtymologyVideoAttempt.ReviewStatus.choices,
+                              default="PENDING", db_index=True)
+    remarks = models.TextField(blank=True)
+    uploaded_by = models.CharField(max_length=254, blank=True)
+    reviewed_by = models.CharField(max_length=254, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["job"], condition=models.Q(status="PENDING"),
+                                    name="one_pending_paired_attempt")
+        ]

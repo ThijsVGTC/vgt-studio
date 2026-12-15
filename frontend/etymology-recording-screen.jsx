@@ -4,6 +4,8 @@ import {
     DialogActions, DialogContent, DialogTitle, LinearProgress,
     Link, Paper, Stack, TextField, Typography,
 } from "@mui/material";
+import { DirectUpload } from "./paired-workspace.jsx";
+import { ExampleVideo } from "./example-pairs.jsx";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
 import { postSeriesAction } from "./etymology-series-actions.js";
 
@@ -153,7 +155,9 @@ export function EtymologyRecordingScreen({ dataUrl }) {
     }
 
     async function copyFilename() {
-        const filename = (
+        // verwijderd stukje + waarom: gebruik de door de server bepaalde naam.
+        // const filename = (
+        const filename = data.recording.filename || (
             `${data.recording.gloss}-ety-` +
             `${data.recording.pairNumber}.mp4`
         );
@@ -208,7 +212,9 @@ export function EtymologyRecordingScreen({ dataUrl }) {
         !data.pair.ambiguous
     );
 
-    const filename = (
+    // verwijderd stukje + waarom: gebruik de door de server bepaalde naam.
+    // const filename = (
+    const filename = data.recording.filename || (
         `${item.gloss}-ety-${item.pairNumber}.mp4`
     );
 
@@ -220,7 +226,10 @@ export function EtymologyRecordingScreen({ dataUrl }) {
     return (
         <Stack spacing={2}>
             <Typography component="h1" variant="h4" fontWeight={700}>
+                {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                 Etymologie opnemen
+                */}
+                {data.examples ? "Voorbeeldzin" : "Etymologie"} opnemen
             </Typography>
 
             {series && (
@@ -306,7 +315,10 @@ export function EtymologyRecordingScreen({ dataUrl }) {
                         </Typography>
                     )}
 
+                    {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     {item.pairNumber !== null && (
+                    */}
+                    {(item.filename || item.pairNumber !== null) && (
                         <Stack direction="row" useFlexGap
                                flexWrap="wrap" spacing={1}
                                alignItems="center">
@@ -334,6 +346,7 @@ export function EtymologyRecordingScreen({ dataUrl }) {
                 <Alert severity={notice.severity}>{notice.text}</Alert>
             )}
 
+            {data.examples && !series && data.canSubmit && <DirectUpload data={data} />}
             {!series && (
                 <Alert severity="info">
                     Open deze opname via Start opnamereeks of Hervatten
@@ -495,14 +508,17 @@ export function EtymologyRecordingScreen({ dataUrl }) {
             <Paper variant="outlined" sx={{ p: 2 }}>
                 <Typography component="h2" variant="h6"
                             sx={{ mb: 2 }}>
+                    {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     Huidige etymologievideo
+                    */}
+                    {data.examples ? "Huidige voorbeeldzinvideo" : "Huidige etymologievideo"}
                 </Typography>
 
                 <Stack spacing={2}>
                     {(data.pair?.videos ?? [])
                         .filter((video) => video.text.trim())
                         .map((video) => (
-                            <EtymologyPlayer
+                            data.examples ? <ExampleVideo key={video.id} video={video} /> : <EtymologyPlayer
                                 key={`${video.id}:${video.text}`}
                                 url={video.text.trim()}
                                 resolveUrl={data.urls.vimeoPreview}
