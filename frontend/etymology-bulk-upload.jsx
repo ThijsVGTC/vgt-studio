@@ -220,19 +220,26 @@ export function EtymologyBulkUpload({ dataUrl }) {
             const nameKey = file.name.trim().toLowerCase();
             let message = "";
 
-            if (
-                !match ||
-                !match[1].trim() ||
-                match[1].trim().length > 255 ||
-                match[2].length > 10 ||
-                Number(match[2]) > 2147483647
-            ) {
-                message = (
-                    // verwijderd stukje + waarom: instructie voor beide soorten.
-                    //                     "Gebruik GLOSS-ety-PAARNUMMER.mp4, " +
-                    //                     "bijvoorbeeld AA-GENT-A-ety-2.mp4."
-                    "Gebruik de naam van het opnamescherm met -ety- of -vbz-."
-                );
+            // verwijderd stukje + waarom: aanvaard ook GLOSS, GLOSS-ID en ID.
+            //             if (
+            //                 !match ||
+            //                 !match[1].trim() ||
+            //                 match[1].trim().length > 255 ||
+            //                 match[2].length > 10 ||
+            //                 Number(match[2]) > 2147483647
+            //             ) {
+            //                 message = (
+            //                     // verwijderd stukje + waarom: instructie voor beide soorten.
+            //                     //                     "Gebruik GLOSS-ety-PAARNUMMER.mp4, " +
+            //                     //                     "bijvoorbeeld AA-GENT-A-ety-2.mp4."
+            //                     "Gebruik de naam van het opnamescherm met -ety- of -vbz-."
+            //                 );
+            // De server verifieert de gloss en het Signbank-ID voor gewone gebaren.
+            const valid = match
+                ? match[1].trim() && match[2].length <= 10 && Number(match[2]) <= 2147483647
+                : /^.+\.mp4$/i.test(nameKey) && !/-(ety|vbz)-/i.test(nameKey) && nameKey.slice(0, -4).trim();
+            if (!valid) {
+                message = "Controleer de bestandsnaam en gebruik een MP4-bestand.";
             } else if (
                 !file.size ||
                 file.size > config.maxUploadBytes
@@ -449,8 +456,13 @@ export function EtymologyBulkUpload({ dataUrl }) {
                 {/* verwijderd stukje + waarom: onderscheid tussen bestaand paar en nieuwe opdracht.
                 Gebruik bestandsnamen zoals AA-GENT-A-ety-2.mp4.
                 */}
+                {/* verwijderd stukje + waarom: toon de namen voor alle drie de soorten.
                 Selecteer etymologie en voorbeeldzinnen samen. Kopieer de naam uit het opnamescherm,
                 bijvoorbeeld AA-GENT-A-ety-2.mp4, AA-GENT-A-vbz-2.mp4 of AA-GENT-A-vbz-nieuw17.mp4.
+                */}
+                Combineer de drie soorten in één selectie. Gebruik voor een gebaar MAROKKO-D.mp4,
+                MAROKKO-D-7270.mp4 of 7270.mp4. Gebruik voor etymologie AA-GENT-A-ety-2.mp4
+                en voor een voorbeeldzin AA-GENT-A-vbz-2.mp4 of AA-GENT-A-vbz-nieuw17.mp4.
                 De opname moet bij ‘Opname gemaakt / wacht op upload’
                 staan. De video gaat daarna naar videocontrole.
             </Alert>
@@ -594,8 +606,12 @@ export function EtymologyBulkUpload({ dataUrl }) {
                                             verticalAlign: "top",
                                         },
                                     }}>
+                                    {/* verwijderd stukje + waarom: herken gebaren in de resultaten.
                                     <TableCell>{/-vbz-(nieuw)?[0-9]+\.mp4$/i.test(row.name.trim())
                                         ? "Voorbeeldzin" : /-ety-[0-9]+\.mp4$/i.test(row.name.trim()) ? "Etymologie" : "—"}</TableCell>
+                                    */}
+                                    <TableCell>{/-vbz-(nieuw)?[0-9]+\.mp4$/i.test(row.name.trim())
+                                        ? "Voorbeeldzin" : /-ety-[0-9]+\.mp4$/i.test(row.name.trim()) ? "Etymologie" : /\.mp4$/i.test(row.name.trim()) ? "Gebaar" : "—"}</TableCell>
                                     <TableCell sx={{
                                         maxWidth: 320,
                                         overflowWrap: "anywhere",

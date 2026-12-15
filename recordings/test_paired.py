@@ -353,3 +353,22 @@ class PairedTests(TestCase):
         response = self.client.post(url, dict(pair_number=1, expected_revision=pair["revision"]))
         self.assertContains(response, "opname", status_code=400)
         self.assertEqual(self.pairs(), [pair])
+
+    @patch("recordings.etymology_bulk_upload_views.prepare_signbank_video")
+    @patch("recordings.thumbnail_utils.generate_thumbnail_for_item")
+    def test_bulk_gloss_names(self, thumbnail, prepare):
+        from .models import RecordingItem
+        root = Path(os.environ["SIGNBANK_DB_PATH"]).parent
+        self.enterContext(self.settings(MEDIA_ROOT=root / "media"))
+        prepare.side_effect = lambda f: nullcontext(root / "prepared.mp4")
+        def upload(name):
+            return self.client.post(reverse("paired_bulk_file"), {"video": SimpleUploadedFile(name, b"fixture")})
+        for number, name in enumerate(["TEST-A.mp4", "TEST-B-43.MP4", "44.mp4"], 42):
+            item = RecordingItem.objects.create(signbank_id=number, gloss_id="TEST-" + chr(number + 23))
+            self.assertEqual(upload(f"FOUT-{number}.mp4").status_code, 409)
+            self.assertEqual(upload(name).status_code, 200)
+            item.refresh_from_db()
+            self.assertEqual(item.new_video_status, "WACHT_OP_CONTROLE")
+            self.assertEqual(upload(name).status_code, 409)
+        self.assertEqual(upload("TEST-A.mov").status_code, 400)
+        self.assertEqual(self.client.get(reverse("gloss_review_data")).json()["filteredCount"], 3)

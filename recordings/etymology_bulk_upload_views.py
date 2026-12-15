@@ -105,12 +105,16 @@ def etymology_bulk_upload_file(request):
     match = FILENAME_PATTERN.fullmatch(filename)
 
     if not match:
-        return upload_error(
-            # verwijderd stukje + waarom: beide typen accepteren.
-            #             "Gebruik GLOSS-ety-PAARNUMMER.mp4, "
-            #             "bijvoorbeeld AA-GENT-A-ety-2.mp4."
-            "Gebruik de bestandsnaam van het opnamescherm met -ety- of -vbz-."
-        )
+        # verwijderd stukje + waarom: ook gewone gebaren via de gedeelde upload verwerken.
+        #         return upload_error(
+        #             # verwijderd stukje + waarom: beide typen accepteren.
+        #             #             "Gebruik GLOSS-ety-PAARNUMMER.mp4, "
+        #             #             "bijvoorbeeld AA-GENT-A-ety-2.mp4."
+        #             "Gebruik de bestandsnaam van het opnamescherm met -ety- of -vbz-."
+        #         )
+        if re.search(r"-(?:ety|vbz)-", filename, re.I):
+            return upload_error("Controleer het paarnummer in de bestandsnaam.")
+        return upload_gloss(uploaded, filename)
 
     gloss = match.group("gloss").strip()
     raw_pair_number = match.group("pair_number")
@@ -375,3 +379,63 @@ def upload_example(request, filename, match):
         return upload_error("Controleer de opnamelijst voor je opnieuw uploadt.", 500, unknown=True)
     return JsonResponse(dict(success=True, filename=filename, recordingId=job.pk, gloss=job.gloss,
                              pairNumber=job.pair_number, message="Voorbeeldzin staat klaar voor videocontrole."))
+
+
+def upload_gloss(uploaded, filename):
+    """Gewoon gebaar uit de opnamelijst koppelen zonder een eerdere video te vervangen."""
+    from .models import RecordingItem
+    from .thumbnail_utils import generate_thumbnail_for_item
+
+    stem = PurePosixPath(filename).stem.strip()
+    if not stem or not filename.lower().endswith(".mp4") or not 0 < uploaded.size <= 250 * 1024 * 1024:
+        return upload_error("Kies een niet-leeg MP4-bestand van maximaal 250 MB.")
+    gloss, _, suffix = stem.rpartition("-")
+    item = None
+    if suffix.isascii() and suffix.isdigit():
+        number = int(suffix)
+        if number <= 2147483647:
+            item = RecordingItem.objects.filter(signbank_id=number).first()
+        if item and stem != suffix and gloss.strip().casefold() != item.gloss_id.strip().casefold():
+            return upload_error("De gloss hoort niet bij dit Signbank-ID.", 409)
+        if not item and stem == suffix:
+            return upload_error("Dit Signbank-ID staat niet in de opnamelijst.", 409)
+    if not item:
+        matches = list(RecordingItem.objects.filter(gloss_id__iexact=stem)[:2])
+        if len(matches) != 1:
+            return upload_error("Geen unieke opname gevonden. Controleer de gloss of gebruik het Signbank-ID.", 409)
+        item = matches[0]
+    if item.new_video:
+        return upload_error("Er is al een video gekoppeld. Het bestand is niet vervangen.", 409)
+
+    # De verwerking gebeurt buiten de transactie. Controleer het doel opnieuw na conversie.
+    stored = None
+    try:
+        with prepare_signbank_video(uploaded) as converted, converted.open("rb") as stream:
+            with transaction.atomic():
+                fresh = RecordingItem.objects.select_for_update().filter(
+                    pk=item.pk, signbank_id=item.signbank_id, gloss_id=item.gloss_id).first()
+                if not fresh or fresh.new_video:
+                    return upload_error("De opname is ondertussen gewijzigd.", 409)
+                fresh.new_video.save(f"{fresh.signbank_id}-{uuid4().hex}.mp4", File(stream), save=False)
+                stored = fresh.new_video
+                fresh.new_video_status = "WACHT_OP_CONTROLE"
+                fresh.review_status = "OPGENOMEN"
+                fresh.recording_workflow_status = "TODO"
+                fresh.signbank_exported = False
+                fresh.video_review_remarks = ""
+                fresh.save(update_fields=["new_video", "new_video_status", "review_status",
+                    "recording_workflow_status", "signbank_exported", "video_review_remarks"])
+            stored = None
+    except Exception as exc:
+        if stored:
+            stored.storage.delete(stored.name)
+        if isinstance(exc, ValueError):
+            return upload_error(str(exc))
+        logger.exception("Upload gebaar %s niet bevestigd", item.pk)
+        return upload_error("Controleer de opnamelijst voor je opnieuw uploadt.", 500, unknown=True)
+    try:
+        generate_thumbnail_for_item(fresh, source_path=fresh.new_video.path, force=True)
+    except Exception:
+        logger.exception("Miniatuur voor gebaar %s niet aangemaakt", item.pk)
+    return JsonResponse(dict(success=True, filename=filename, recordingId=item.pk, gloss=item.gloss_id,
+        message=f"{item.gloss_id} ({item.signbank_id}) staat klaar voor videocontrole."))

@@ -121,3 +121,9 @@ git push -u origin feature/voorbeeldzinnen-react
 - frontend/etymology-video-review.jsx en recordings/gloss_review.py gebruiken één controlevenster voor de drie soorten. Zoek eerst en klik op Videocontrole starten. Na goed- of afkeuring opent de volgende beschikbare video binnen dezelfde zoekopdracht. Ontbrekende bestanden worden overgeslagen. Sluit het venster om te stoppen.
 - Kies in Signbank bij de juiste rij Bewerken en daarna Paar verwijderen. frontend/example-pairs.jsx en frontend/etymology-list.jsx vragen bevestiging via hun paar-editor. recordings/etymology_pair_views.py en recordings/services/paired_content_pairs.py controleren rechten, openstaande opnames, koppeling en versie. De tekst en videokoppeling van het geselecteerde paar verdwijnen. Lokale video’s gaan naar het archief. Een externe Vimeo-video blijft op Vimeo staan.
 - recordings/test_paired.py controleert ook verouderde beslissingen, doorstroming, heropening en het verwijderen van paren met hetzelfde nummer. De test gebruikt afzonderlijke tijdelijke gegevens.
+
+## Versie 5 – gemengde bulk-upload en gedeelde verwijderknop
+
+- frontend/etymology-bulk-upload.jsx en recordings/etymology_bulk_upload_views.py accepteren nu ook gewone gebaren uit Opnames. Combineer GLOSS.mp4, GLOSS-ID.mp4 of ID.mp4 met de bestaande bestandsnamen voor paren. Kies per opname één bestand. De markeringen -ety- en -vbz- zijn gereserveerd voor paren. Bij dubbele glossen gebruik je het Signbank-ID. Een al gekoppelde nieuwe video blijft behouden.
+- frontend/recording-list.jsx en recordings/recording_list_views.py openen de gezamenlijke upload. Na verwerking controleer je de video onder Videocontrole → Gebaar.
+- frontend/pair-delete-button.jsx geeft de beide editors dezelfde rode tekstknop zonder rand. De bevestiging en controle op openstaande opnames blijven actief.

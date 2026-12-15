@@ -449,7 +449,10 @@ function RecordingListContent({ dataUrl }) {
       />
 
       <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} sx={{ alignItems: "center" }}>
+        {/* verwijderd stukje + waarom: ook paren kunnen in deze selectie.
         <Button href={data.urls.bulkVideoUpload} variant="outlined">Gebaarvideo’s uploaden</Button>
+        */}
+        <Button href={data.urls.bulkVideoUpload} variant="outlined">Bulk-upload</Button>
         <Button href={data.urls.importUrls}>URL-lijst importeren</Button>
         <Button href={data.urls.importGoogleSheet}>Google Sheet koppelen</Button>
         <Button href={data.urls.syncGoogleSheet}>Google Sheet synchroniseren</Button>

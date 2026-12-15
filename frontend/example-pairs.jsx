@@ -1,3 +1,4 @@
+import { PairDeleteButton } from "./pair-delete-button.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from "@mui/material";
 import { RecordingCamera } from "./etymology-camera.jsx";
@@ -141,8 +142,12 @@ export function ExamplePairs({ url, pairNumber, disabled, onChanged, onBusyChang
                     data.canEdit && <Button disabled={disabled} onClick={() => setDraft({
                         pair: p, text: p.texts[0]?.text || "", published: p.published
                     })}>Voorbeeldzinpaar bewerken</Button>}
+                {/* verwijderd stukje + waarom: dezelfde rode tekstknop voor etymologie en voorbeeldzin.
                 {data.canEdit && !p.ambiguous && <Button color="error" disabled={disabled}
                     onClick={() => remove(p)}>Paar verwijderen</Button>}
+                */}
+                {data.canEdit && !p.ambiguous &&
+                    <PairDeleteButton disabled={disabled} onClick={() => remove(p)} />}
             </Paper>)}
         {data?.canEdit && (draft || pairNumber == null) &&
             <ExampleFields value={draft} onChange={setDraft} disabled={disabled} allowPlan />}

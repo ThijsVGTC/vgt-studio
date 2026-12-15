@@ -258,7 +258,9 @@ def recording_list_data(request):
             "bulkUpdate": reverse("bulk_update_recordings"),
             "startSeries": reverse("start_recording_series"),
             "seriesList": reverse("recording_series_list"),
-            "bulkVideoUpload": reverse("bulk_video_upload"),
+            # verwijderd stukje + waarom: dezelfde upload voor alle soorten.
+            #             "bulkVideoUpload": reverse("bulk_video_upload"),
+            "bulkVideoUpload": reverse("paired_bulk"),
             "importUrls": reverse("import_urls"),
             "importGoogleSheet": reverse("import_google_sheet"),
             "syncGoogleSheet": reverse("sync_google_sheet"),

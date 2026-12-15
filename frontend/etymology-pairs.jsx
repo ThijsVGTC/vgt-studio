@@ -1,3 +1,4 @@
+import { PairDeleteButton } from "./pair-delete-button.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, Paper, Stack, Typography } from "@mui/material";
 import { EtymologyPairForm } from "./etymology-pair-form.jsx";
@@ -306,6 +307,7 @@ async function deletePair(pair) {
             </Button>
             )}
             {allowDelete && data.canEdit && !pair.ambiguous && (
+            /* verwijderd stukje + waarom: dezelfde rode tekstknop voor etymologie en voorbeeldzin.
             <Button
                 variant="outlined"
                 color="error"
@@ -317,6 +319,11 @@ async function deletePair(pair) {
             >
                 Paar verwijderen
             </Button>
+            */
+            <PairDeleteButton
+                disabled={disabled || saving || blocked || activePair !== undefined}
+                onClick={() => deletePair(pair)}
+            />
             )}
           </Stack>
         </Paper>
