@@ -4,7 +4,9 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET
 from django.http import JsonResponse
 from django.urls import reverse
-from .etymology_list_data import get_etymology_list_rows
+# verwijderd stukje + waarom: lijst en filters delen.
+# from .etymology_list_data import get_etymology_list_rows
+from .etymology_list_data import paired_rows, ETYMOLOGY, EXAMPLE_SENTENCE
 from .models import EtymologyPairWorkflow
 from .permissions import can_edit_signbank
 from django.middleware.csrf import get_token
@@ -12,7 +14,9 @@ from django.middleware.csrf import get_token
 
 @login_required
 @require_GET
-def etymology_list(request):
+# verwijderd stukje + waarom: beide lijsten gebruiken dezelfde filters.
+# def etymology_list(request):
+def etymology_list(request, examples=False):
     query = request.GET.get("q", "").strip()
     status = request.GET.get("status", "").strip()
     content = request.GET.get("content", "").strip()
@@ -21,6 +25,8 @@ def etymology_list(request):
     direction = request.GET.get("dir", "asc")
 
     status_choices = list(EtymologyPairWorkflow.Status.choices)
+    if examples:
+        status_choices = [(k, v) for k, v in status_choices if k in {"ADDED", "PUBLISHED", "QUEUED"}]
     valid_statuses = {value for value, label in status_choices}
 
     if status not in valid_statuses | {"", "unclassified"}:
@@ -37,7 +43,9 @@ def etymology_list(request):
 
     direction = "desc" if direction == "desc" else "asc"
 
-    rows = get_etymology_list_rows()
+    # verwijderd stukje + waarom: geen lege glossen in de voorbeeldzinnenlijst.
+    #     rows = get_etymology_list_rows()
+    rows = paired_rows(EXAMPLE_SENTENCE if examples else ETYMOLOGY)
     total_count = len(rows)
     filtered = []
 
@@ -101,6 +109,9 @@ def etymology_list(request):
     )
 
     for row in page.object_list:
+        if examples:
+            from .example_editor import attach_previews
+            attach_previews(row)
         row["detail_url"] = (
             reverse(
                 "signbank_detail",
@@ -112,7 +123,9 @@ def etymology_list(request):
 
         row["edit_url"] = (
             reverse(
-                "signbank_etymology_pairs",
+                # verwijderd stukje + waarom: open het juiste formulier.
+                #                 "signbank_etymology_pairs",
+                "paired_detail" if examples else "signbank_etymology_pairs",
                 kwargs={"signbank_id": row["signbank_id"]},
             )
             if row["can_open_gloss"]
@@ -127,7 +140,9 @@ def etymology_list(request):
                     "pair_number": row["pair_number"],
                 },
             )
-            if row["can_open_gloss"] and not row["ambiguous"]
+            # verwijderd stukje + waarom: status van voorbeeldzinnen wordt afgeleid.
+            #             if row["can_open_gloss"] and not row["ambiguous"]
+            if not examples and row["can_open_gloss"] and not row["ambiguous"]
             else None
         )
 
@@ -153,7 +168,9 @@ def etymology_list(request):
         ],
         "urls": {
             "vimeoPreview": reverse("signbank_vimeo_preview"),
-            "addRecordings": reverse("add_etymology_recordings"),
+            # verwijderd stukje + waarom: voorkom vermenging van opnamelijsten.
+            #             "addRecordings": reverse("add_etymology_recordings"),
+            "addRecordings": reverse("examples_bulk" if examples else "add_etymology_recordings"),
         },
     })
 

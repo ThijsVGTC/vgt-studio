@@ -118,14 +118,25 @@
     {% comment %}verwijderd stukje + waarom: nieuwe cacheversie voor de React-navigatie.
         src="{% static 'recordings/js/studio-header.js' %}?v=header-inline-2"
     {% endcomment %}
+    {% comment %}verwijderd stukje + waarom: cache vernieuwen voor de gedeelde tabbladen.
     <script
         type="module"
         src="{% static 'recordings/js/studio-header.js' %}?v=paired-1"
+    ></script>
+    {% endcomment %}
+    <script
+        type="module"
+        src="{% static 'recordings/js/studio-header.js' %}?v=paired-2"
     ></script>
     {% endif %}
     {% endblock %}
     <main class="site-main">
         <div class="container">
+            {% with view=request.resolver_match.view_name %}
+            {% if view == 'video_review_overview' or view == 'video_review' or view == 'video_review_item' or view == 'examples_review' or view == 'etymology_video_review' %}
+            <div id="video-review-tabs"></div>
+            {% endif %}
+            {% endwith %}
             {% block content %}
             {% endblock %}
         </div>

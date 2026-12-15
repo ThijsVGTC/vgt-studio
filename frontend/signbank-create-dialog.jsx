@@ -55,6 +55,8 @@ function cameraTime(seconds) {
     return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 }
 
+import { ExampleFields } from "./example-pairs.jsx";
+
 function CreateSignDialog({ mount, options, highContrast, onClose }) {
     const [step, setStep] = useState("choice");
     const [file, setFile] = useState(null);
@@ -67,6 +69,7 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
     const [retryBlocked, setRetryBlocked] = useState(false);
+    const [example, setExample] = useState(null);
     const [saved, setSaved] = useState(null);
     const [confirmClose, setConfirmClose] = useState(false);
     const [etymologyFile, setEtymologyFile] = useState(null);
@@ -303,6 +306,10 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
             setError("Stop of annuleer eerst de etymologieopname.");
             return;
         }
+        if (example && (!example.text.trim() || example.camera || !example.file || example.file.size > 250 * 1024 * 1024)) {
+            setError("Vul de vertaling in en kies een voorbeeldzinvideo van maximaal 250 MB, of annuleer het paar.");
+            return;
+        }
         if (submitInProgress.current || retryBlocked || saved || !file || !canPlay) return;
 
         if (!values.translations?.length || !values.categories?.length) {
@@ -317,6 +324,10 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
 
         const payload = new FormData();
         payload.set("csrfmiddlewaretoken", mount.dataset.csrfToken);
+        if (example) {
+            payload.set("example_text", example.text);
+            payload.set("example_video", example.file);
+        }
         payload.set("video", file, file.name);
 
         for (const [name, value] of Object.entries(values)) {
@@ -585,6 +596,10 @@ function CreateSignDialog({ mount, options, highContrast, onClose }) {
                                     <Box sx={{ gridColumn: "1 / -1" }}>
                                         {multiField("comments", "Opmerkingen Signbank")}
                                     </Box>
+                                    <Stack spacing={1.5} sx={{ gridColumn: "1 / -1" }}>
+                                        <Typography component="h3" variant="subtitle1">Voorbeeldzinnen</Typography>
+                                        <ExampleFields value={example} onChange={setExample} disabled={saving || etymologyCameraOpen} />
+                                    </Stack>
                                     <Stack spacing={1.5} sx={{ gridColumn: "1 / -1" }}>
                                         <Typography component="h3" variant="subtitle1">
                                             Etymologievideo

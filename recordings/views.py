@@ -2345,6 +2345,7 @@ def signbank_detail(request, signbank_id):
                 "addEtymologyVideo": action("signbank_add_etymology",note_type="video",),
                 "addEtymologyText": action("signbank_add_etymology",note_type="tekst",),
                 "vimeoPreview": reverse("signbank_vimeo_preview"),
+                "examplePairs": action("paired_detail"),
                 "etymologyPairs": action("signbank_etymology_pairs"),
             },
         })
@@ -4500,6 +4501,18 @@ def signbank_create(request):
             status=400,
         )
 
+    example = None
+    if request.POST.get("example_text") or request.FILES.get("example_video"):
+        from .example_sentence_forms import ExampleSentencePairForm
+        example = ExampleSentencePairForm(
+            {"text": request.POST.get("example_text"), "source_type": "upload"},
+            {"video": request.FILES.get("example_video")},
+        )
+        if not example.is_valid():
+            return JsonResponse({"ok": False, "error": "Controleer het voorbeeldzinpaar.",
+                                 "errors": {k: list(v) for k, v in example.errors.items()}}, status=400)
+        form.cleaned_data["example_text"] = example.cleaned_data["text"]
+
     signbank_id = None
     warnings = []
 
@@ -4525,6 +4538,9 @@ def signbank_create(request):
                 data=form.cleaned_data,
                 signbank_user_id=signbank_user.signbank_id,
                 prepared_video_path=video_path,
+                prepared_example_path=stack.enter_context(
+                    prepare_signbank_video(example.cleaned_data["video"])
+                ) if example else None,
                 prepared_etymology_path=etymology_path,
             )
 
@@ -4635,6 +4651,12 @@ def signbank_create(request):
             "Signbank, maar de synchronisatie naar Studio is mislukt. "
             "Synchroniseer dit gebaar opnieuw; maak het niet opnieuw aan."
         )
+
+    if example:
+        from .services.example_notifications import notify_new
+        warning = notify_new(signbank_id, form.cleaned_data["gloss"], 1)
+        if warning:
+            warnings.append(warning)
 
     return JsonResponse(
         {

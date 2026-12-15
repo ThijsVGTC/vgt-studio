@@ -93,7 +93,9 @@ class PairedTests(TestCase):
         for name in ("signbank_examples", "examples_record", "examples_review"):
             self.assertContains(self.client.get(reverse(name)), 'id="paired-content-root"')
         response = self.client.get(reverse("paired_data"), {"section": "list", "q": "42"})
-        self.assertEqual(response.json()["items"][0]["gloss"], "TEST")
+        # verwijderd stukje + waarom: zonder voorbeeldzin verschijnt een gebaar niet in het overzicht.
+        #         self.assertEqual(response.json()["items"][0]["gloss"], "TEST")
+        self.assertEqual(response.json()["rows"], [])
 
     def test_existing_routes(self):
         old = reverse("signbank_example_sentence_pairs", args=[42])
@@ -130,3 +132,81 @@ class PairedTests(TestCase):
             self.assertTrue(rows[0]["published"])
             self.post("approve", id=pk, version=2, **fields)
             self.assertEqual(self.pairs()[0]["published"], expected)
+
+    def test_review_navigation(self):
+        for route in ("video_review_overview", "examples_review", "etymology_video_review"):
+            self.assertContains(self.client.get(reverse(route)), 'id="video-review-tabs"', count=1)
+        self.assertNotContains(self.client.get(reverse("signbank_examples")), 'id="video-review-tabs"')
+
+    def test_direct_save_and_table(self):
+        from django.core import mail
+        from .models import StudioNotification
+        from .services.example_notifications import notify_new
+
+        table = reverse("examples_data")
+        self.assertEqual(self.client.get(table).json()["rows"], [])
+        with patch("recordings.example_editor.get_signbank_identity", return_value=SimpleNamespace(signbank_id=5)), \
+             patch("recordings.example_editor.call_command"), \
+             patch("recordings.example_editor.prepare_signbank_video",
+                   return_value=nullcontext(workflow.directory.parents[2] / "prepared.mp4")):
+            url = reverse("examples_save", args=[42])
+            result = self.client.post(url, {"text": "Een voorbeeld.", "source_type": "upload",
+                                            "video": SimpleUploadedFile("test.mp4", b"fixture")})
+            self.assertEqual(result.status_code, 200, result.content)
+            pair, = self.pairs()
+            result = self.client.post(url, {"text": "Nieuwe tekst.", "source_type": "keep",
+                                             "pair_number": 1, "expected_revision": pair["revision"]})
+            self.assertEqual(result.status_code, 200, result.content)
+        row, = self.client.get(table, {"q": "Nieuwe tekst"}).json()["rows"]
+        self.assertEqual(row["gloss"], "TEST")
+        self.assertEqual(row["texts"][0]["text"], "Nieuwe tekst.")
+        self.assertEqual(self.client.get(reverse("signbank_etymology_data")).json()["rows"], [])
+        preview = self.client.get(row["videos"][0]["preview"])
+        self.assertEqual(b"".join(preview.streaming_content), b"fixture")
+        notify_new(42, "TEST", 1)
+        self.assertEqual(StudioNotification.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["thijs.vandamme@vgtc.be"])
+        self.assertEqual(self.client.get(reverse("notification_list")).json()["items"], [])
+        self.user.email = "thijs.vandamme@vgtc.be"
+        self.user.save()
+        from .models import AllowedGoogleEmail
+        AllowedGoogleEmail.objects.create(email=self.user.email)
+        notice, = self.client.get(reverse("notification_list")).json()["items"]
+        self.assertIn(reverse("signbank_examples"), notice["targetUrl"])
+
+    def test_planning_notifications_and_bulk(self):
+        from django.core import mail
+        pk = self.post("plan", signbank_id=42, text="Mijn zin.")["id"]
+        self.submit(pk, 1)
+        self.assertEqual(len(mail.outbox), 0)
+        self.post("approve", id=pk, version=2)
+        self.assertEqual(len(mail.outbox), 1)
+        for _ in range(2):
+            result = self.client.post(reverse("examples_bulk"), {"pairs": '[{"signbank_id":42,"pair_number":1}]'})
+            self.assertEqual(result.status_code, 200, result.content)
+        queued, = workflow.jobs.filter(state="planned")
+        self.submit(queued.pk, 1)
+        self.post("approve", id=queued.pk, version=2)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_new_gloss_and_pair_transaction(self):
+        from .services.signbank_creation import create_signbank_entry
+        root = workflow.directory.parents[2]
+        videos = root / "glossvideo"
+        videos.mkdir()
+        def insert(conn, data, user):
+            conn.execute("INSERT INTO dictionary_gloss VALUES(43, 'NIEUW', NULL)")
+            return 43
+        with patch.dict(os.environ, SIGNBANK_VIDEO_ROOT=str(videos)), \
+             patch("recordings.services.signbank_creation.insert_signbank_entry", side_effect=insert):
+            with self.assertRaises(ValueError):
+                create_signbank_entry({"gloss": "NIEUW"}, 5, root / "prepared.mp4",
+                                      prepared_example_path=root / "prepared.mp4")
+            create_signbank_entry({"gloss": "NIEUW", "example_text": "Nieuwe zin."}, 5,
+                                  root / "prepared.mp4", prepared_example_path=root / "prepared.mp4")
+        from .services.paired_content_pairs import get_pairs
+        pair, = get_pairs(workflow.content, 43)
+        self.assertEqual(pair["texts"][0]["text"], "Nieuwe zin.")
+        self.assertTrue(pair["complete"])
+        self.assertFalse(pair["published"])

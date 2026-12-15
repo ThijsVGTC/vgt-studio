@@ -1,3 +1,4 @@
+import { Tab, Tabs } from "@mui/material";
 import { PairedWorkspace } from "./paired-workspace.jsx";
 import React, { useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -26,6 +27,17 @@ import { EtymologyVideoReview } from "./etymology-video-review.jsx";
 
 const mount = document.getElementById("studio-react-header");
 const links = mount.dataset;
+
+// De drie controles behouden hun eigen URL, filters en terugknop.
+function ReviewTabs({ view }) {
+    const current = view === "examples_review" ? 1 : view === "etymology_video_review" ? 2 : 0;
+    return <Tabs value={current} variant="scrollable" aria-label="Videocontrole"
+        sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}>
+        <Tab component="a" label="Gebaar" href={links.review} />
+        <Tab component="a" label="Voorbeeldzin" href={links.examplesReview} />
+        <Tab component="a" label="Etymologie" href={links.etymologyReview} />
+    </Tabs>;
+}
 
 function NavMenu({ label, items, active = false }) {
     const [anchor, setAnchor] = useState(null);
@@ -136,6 +148,7 @@ function StudioHeader() {
     const signbankTable = document.getElementById("signbank-react-table");
     const signbankDetail = document.getElementById("signbank-react-detail");
     const recordingList = document.getElementById("recordings-react-list");
+    const reviewTabs = document.getElementById("video-review-tabs");
     const pairedRoot = document.getElementById("paired-content-root");
     const etymologyRecordings = document.getElementById("etymology-recordings-react-list");
     const etymologyList = document.getElementById("etymology-react-list");
@@ -253,14 +266,18 @@ function StudioHeader() {
                                         [
                                             "Videocontrole",
                                             links.review,
-                                            view === "video_review_overview",
+                                            // verwijderd stukje + waarom: één menulink voor alle soorten videocontrole.
+                                            //                                             view === "video_review_overview",
+                                            //                                         ],
+                                            //                                         [
+                                            //                                             "Videocontrole etymologie",
+                                            //                                             links.etymologyReview,
+                                            //                                             view === "etymology_video_review",
+                                            //                                         ],
+                                            //                                         ["Videocontrole voorbeeldzinnen", links.examplesReview, view === "examples_review"],
+                                            ["video_review_overview", "video_review", "video_review_item",
+                                                "etymology_video_review", "examples_review"].includes(view),
                                         ],
-                                        [
-                                            "Videocontrole etymologie",
-                                            links.etymologyReview,
-                                            view === "etymology_video_review",
-                                        ],
-                                        ["Videocontrole voorbeeldzinnen", links.examplesReview, view === "examples_review"],
                                         [
                                             "Signbank Export",
                                             links.export,
@@ -426,7 +443,13 @@ function StudioHeader() {
             )}
 
             {/* Gedeelde React-werkruimte voor opname en controle. */}
+            {/* verwijderd stukje + waarom: de lijst gebruikt dezelfde tabel als etymologie.
             {pairedRoot && createPortal(<PairedWorkspace routes={pairedRoot.dataset} />, pairedRoot)}
+            */}
+            {reviewTabs && createPortal(<ReviewTabs view={view} />, reviewTabs)}
+            {pairedRoot && createPortal(pairedRoot.dataset.section === "list"
+                ? <EtymologyList examples dataUrl={pairedRoot.dataset.table} listUrl={pairedRoot.dataset.list} />
+                : <PairedWorkspace routes={pairedRoot.dataset} />, pairedRoot)}
             {etymologyList && createPortal(
                 <EtymologyList
                     dataUrl={etymologyList.dataset.apiUrl}

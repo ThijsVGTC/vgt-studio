@@ -36,7 +36,9 @@ def notification_list(request):
 
     for notification in page.object_list:
         target = (
-            reverse("signbank_etymology_list")
+            # verwijderd stukje + waarom: de melding opent de bijbehorende lijst.
+            #             reverse("signbank_etymology_list")
+            reverse("signbank_examples" if notification.event_key.startswith("example:") else "signbank_etymology_list")
             + "?"
             + urlencode({"q": notification.gloss})
         )

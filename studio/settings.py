@@ -350,3 +350,23 @@ LOGGING = {
     },
 
 }
+
+# Tijdens de test uitsluitend Thijs. Productie vereist expliciete omschakeling.
+EXAMPLE_TEST_MODE = os.getenv("EXAMPLE_TEST_MODE", "1") != "0"
+EXAMPLE_RECIPIENT = ("thijs.vandamme@vgtc.be" if EXAMPLE_TEST_MODE
+                     # verwijderd stukje + waarom: Caro is de vaste ontvanger na expliciet uitschakelen van de testmodus.
+                     #                      else os.getenv("EXAMPLE_RECIPIENT", ""))
+                     else os.getenv("EXAMPLE_RECIPIENT", "caro.brosens@vgtc.be"))
+EXAMPLE_STUDIO_URL = os.getenv("EXAMPLE_STUDIO_URL", "http://localhost:8000")
+if os.getenv("EXAMPLE_SMTP_HOST"):
+    MAILERS["examples"] = {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.environ["EXAMPLE_SMTP_HOST"],
+            "port": int(os.getenv("EXAMPLE_SMTP_PORT", "587")),
+            "username": os.getenv("EXAMPLE_SMTP_USER"),
+            "password": os.getenv("EXAMPLE_SMTP_PASSWORD"),
+            "use_tls": True, "timeout": 10,
+        },
+    }
+EXAMPLE_FROM = os.getenv("EXAMPLE_FROM") or os.getenv("EXAMPLE_SMTP_USER") or "studio@vgtc.be"

@@ -24,7 +24,13 @@ from .etymology_video_review_actions import (etymology_video_reject,etymology_vi
 
 from . import paired_views
 
+from . import example_editor
+
 urlpatterns = [
+    path("signbank/voorbeeldzinnen/data/", etymology_list, {"examples": True}, name="examples_data"),
+    path("signbank/voorbeeldzinnen/opnames/", example_editor.bulk, name="examples_bulk"),
+    path("signbank/<int:signbank_id>/voorbeeldzinnen/opslaan/", example_editor.save, name="examples_save"),
+    path("voorbeeldzinnen/fragment/<int:signbank_id>/<int:note_id>/", example_editor.preview, name="examples_preview"),
     # De drie navigatiepunten openen dezelfde React-component.
     path("signbank/voorbeeldzinnen/", paired_views.page, {"section": "list"}, name="signbank_examples"),
     path("opnames/voorbeeldzinnen/", paired_views.page, {"section": "record"}, name="examples_record"),

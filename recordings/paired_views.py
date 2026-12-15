@@ -67,6 +67,8 @@ class PairedWorkflow:
                          if p["pairNumber"] == number), None)
             if not pair or pair["ambiguous"] or pair["revision"] != data.get("revision"):
                 return error("Dit paar is gewijzigd of dubbel. Herlaad de gegevens.", 409)
+            if self.jobs.filter(signbank_id=entry.signbank_id, pair_number=number).exclude(state=State.APPROVED).exists():
+                return error("Dit paar staat al in de opnamelijst.", 409)
             revision = pair["revision"]
             published = pair["published"]
         job = self.jobs.create(kind=self.content.key, signbank_id=entry.signbank_id,
@@ -119,6 +121,10 @@ class PairedWorkflow:
         except ValueError:
             self.change(job, state=State.REVIEW)
             raise
+        warning = ""
+        if job.pair_number is None:
+            from .services.example_notifications import notify_new
+            warning = notify_new(job.signbank_id, job.gloss, pair["pairNumber"])
         self.change(job, state=State.APPROVED, pair_number=pair["pairNumber"],
                     published=published, reviewed_by=request.user.pk, video="")
         try:
@@ -127,7 +133,12 @@ class PairedWorkflow:
         except Exception:
             logger.exception("Paar opgeslagen. Controleer tijdelijke video en Studio-sync.")
             return JsonResponse({"warning": "Opgeslagen. Controleer de Studio-sync en tijdelijke video."})
-        return JsonResponse({"ok": True})
+        # verwijderd stukje + waarom: ook een melding over de mailaflevering teruggeven.
+        #         return JsonResponse({"ok": True})
+        #
+        #
+        # workflow
+        return JsonResponse({"ok": True, "warning": warning})
 
 
 workflow = PairedWorkflow(EXAMPLE_SENTENCE, ExampleSentencePairForm)
@@ -146,9 +157,12 @@ def listing(request):
     mode = params.get("section")
     query = params.get("q", "").strip()
     if mode == "list":
-        # verwijderd stukje + waarom: de lijst heeft geen uitgebreide Signbank-velden nodig.
-        #         rows = SignbankEntry.objects.order_by("gloss", "signbank_id")
-        rows = SignbankEntry.objects.only("gloss", "signbank_id").order_by("gloss", "signbank_id")
+        # verwijderd stukje + waarom: ook het vorige endpoint toont uitsluitend aanwezige paren.
+        #         # verwijderd stukje + waarom: de lijst heeft geen uitgebreide Signbank-velden nodig.
+        #         #         rows = SignbankEntry.objects.order_by("gloss", "signbank_id")
+        #         rows = SignbankEntry.objects.only("gloss", "signbank_id").order_by("gloss", "signbank_id")
+        from .etymology_list_views import etymology_list
+        return etymology_list(request, examples=True)
     else:
         if not can_edit_signbank(request.user):
             return error("Geen toegang tot opnames.", 403)
@@ -186,9 +200,16 @@ def details(request, signbank_id):
     try:
         # verwijderd stukje + waarom: één antwoord voor de bestaande URL en de React-werkruimte.
         #         return JsonResponse({"pairs": get_pairs(workflow.content, signbank_id)})
+        from .example_editor import attach_previews
+        pairs = get_pairs(workflow.content, signbank_id)
+        for pair in pairs:
+            attach_previews(pair)
         get_object_or_404(SignbankEntry.objects.only("pk"), signbank_id=signbank_id)
         return JsonResponse({
-            "success": True, "pairs": get_pairs(workflow.content, signbank_id),
+            "saveUrl": reverse("examples_save", args=[signbank_id]), "signbankId": signbank_id,
+            # verwijderd stukje + waarom: ook lokaal opgeslagen videos afspelen.
+            #             "success": True, "pairs": get_pairs(workflow.content, signbank_id),
+            "success": True, "pairs": pairs,
             "canEdit": can_edit_signbank(request.user), "csrfToken": get_token(request),
             "planUrl": reverse("paired_action"), "maxUploadBytes": 250 * 1024 * 1024,
         })

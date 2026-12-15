@@ -10,6 +10,7 @@ import {
     EtymologyPlayer,
     EtymologyPairs,
 } from "./etymology-pairs.jsx";
+import { ExamplePairs, ExampleVideo } from "./example-pairs.jsx";
 import { EtymologyStatusEditor } from "./etymology-status-editor.jsx";
 
 const numberFormat = new Intl.NumberFormat("nl-BE");
@@ -33,7 +34,11 @@ function FilterSelect({ name, label, value, options }) {
     );
 }
 
-export function EtymologyList({ dataUrl, listUrl }) {
+// verwijderd stukje + waarom: hergebruik tabel, filters, selectie en paginering.
+// export function EtymologyList({ dataUrl, listUrl }) {
+export function EtymologyList({ dataUrl, listUrl, examples = false }) {
+    const title = examples ? "Voorbeeldzinnen" : "Etymologie";
+    const Editor = examples ? ExamplePairs : EtymologyPairs;
     const [selected, setSelected] = useState(() => new Set());
     const [addingRecordings, setAddingRecordings] = useState(false);
     const [recordingNotice, setRecordingNotice] = useState(null);
@@ -79,7 +84,9 @@ export function EtymologyList({ dataUrl, listUrl }) {
                         ?.includes("application/json")
                 ) {
                     throw new Error(
-                        "Etymologie ophalen mislukt. " +
+                        // verwijderd stukje + waarom: gedeelde foutmelding.
+                        //                         "Etymologie ophalen mislukt. " +
+                        "Gegevens ophalen mislukt. " +
                         "Controleer of je nog aangemeld bent."
                     );
                 }
@@ -119,7 +126,9 @@ export function EtymologyList({ dataUrl, listUrl }) {
             } catch (failure) {
                 if (!controller.signal.aborted) {
                     setError(
-                        failure.message || "Etymologie ophalen mislukt."
+                        // verwijderd stukje + waarom: gedeelde foutmelding.
+                        //                         failure.message || "Etymologie ophalen mislukt."
+                        failure.message || "Gegevens ophalen mislukt."
                     );
                 }
             } finally {
@@ -183,7 +192,9 @@ export function EtymologyList({ dataUrl, listUrl }) {
                         ?.includes("application/json")
                 ) {
                     throw new Error(
-                        "Etymologie ophalen mislukt. " +
+                        // verwijderd stukje + waarom: gedeelde foutmelding.
+                        //                         "Etymologie ophalen mislukt. " +
+                        "Gegevens ophalen mislukt. " +
                         "Controleer of je nog aangemeld bent."
                     );
                 }
@@ -200,7 +211,9 @@ export function EtymologyList({ dataUrl, listUrl }) {
             } catch (failure) {
                 if (!controller.signal.aborted) {
                     setError(
-                        failure.message || "Etymologie ophalen mislukt."
+                        // verwijderd stukje + waarom: gedeelde foutmelding.
+                        //                         failure.message || "Etymologie ophalen mislukt."
+                        failure.message || "Gegevens ophalen mislukt."
                     );
                 }
             }
@@ -404,7 +417,10 @@ export function EtymologyList({ dataUrl, listUrl }) {
             <Stack direction="row" spacing={2} alignItems="center"
                    role="status" sx={{ py: 3 }}>
                 <CircularProgress size={24} />
+                {/* verwijderd stukje + waarom: inhoudstype bepaalt de tekst.
                 <Typography>Etymologie laden…</Typography>
+                */}
+                <Typography>{title} laden…</Typography>
             </Stack>
         );
     }
@@ -415,7 +431,11 @@ export function EtymologyList({ dataUrl, listUrl }) {
                    alignItems="center" justifyContent="space-between"
                    spacing={1}>
                 <Typography component="h1" variant="h4" fontWeight={700}>
+                    {/* verwijderd stukje + waarom: inhoudstype bepaalt de tekst.
                     Etymologie
+
+                    */}
+                    {title}
                 </Typography>
 
                 <Typography variant="body2">
@@ -448,7 +468,9 @@ export function EtymologyList({ dataUrl, listUrl }) {
                             ...data.statusChoices.map(
                                 ({ value, label }) => [value, label]
                             ),
-                            ["unclassified", "Nog niet ingedeeld"],
+                            // verwijderd stukje + waarom: de status volgt de aanwezige inhoud.
+                            //                             ["unclassified", "Nog niet ingedeeld"],
+                            ["unclassified", examples ? "Onvolledig" : "Nog niet ingedeeld"],
                         ]}
                     />
 
@@ -512,7 +534,9 @@ export function EtymologyList({ dataUrl, listUrl }) {
                     >
                         {addingRecordings
                             ? "Toevoegen…"
-                            : "Toevoegen aan etymologieopnames"}
+                            // verwijderd stukje + waarom: selecties gaan naar de juiste opnamelijst.
+                            //                             : "Toevoegen aan etymologieopnames"}
+                            : examples ? "Toevoegen aan voorbeeldzinopnames" : "Toevoegen aan etymologieopnames"}
                     </Button>
 
                     <Button
@@ -529,11 +553,18 @@ export function EtymologyList({ dataUrl, listUrl }) {
             )}
 
             <TableContainer component={Paper} variant="outlined">
+                {/* verwijderd stukje + waarom: inhoudstype bepaalt de tekst.
                 <Table aria-label="Etymologieparen" sx={{ minWidth: 1000 }}>
+                */}
+                <Table aria-label={title} sx={{ minWidth: 1000 }}>
                     <TableHead>
                         <TableRow>
+                            {data.canEdit && <TableCell padding="checkbox" aria-label="Selecteren" />}
                             <TableCell>Video</TableCell>
+                            {/* verwijderd stukje + waarom: inhoudstype bepaalt de tekst.
                             <TableCell>Tekst</TableCell>
+                            */}
+                            <TableCell>{examples ? "Nederlandse vertaling" : "Tekst"}</TableCell>
                             <TableCell>
                                 {sortHeading("gloss", "Gelinkte gloss")}
                             </TableCell>
@@ -581,6 +612,7 @@ export function EtymologyList({ dataUrl, listUrl }) {
 
                                         {row.videos.map((video) => (
                                             video.text.trim() ? (
+                                                examples ? <ExampleVideo key={video.id} video={video} /> :
                                                 <EtymologyPlayer
                                                     key={video.id}
                                                     url={video.text.trim()}
@@ -680,7 +712,10 @@ export function EtymologyList({ dataUrl, listUrl }) {
                         {data.rows.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={data.canEdit ? 7 : 6}>
+                                    {/* verwijderd stukje + waarom: inhoudstype bepaalt de tekst.
                                     Geen etymologie gevonden.
+                                    */}
+                                    {examples ? "Geen voorbeeldzinnen gevonden." : "Geen etymologie gevonden."}
                                 </TableCell>
                             </TableRow>
                         )}
@@ -704,7 +739,10 @@ export function EtymologyList({ dataUrl, listUrl }) {
                                alignItems="center" role="status">
                             <CircularProgress size={22} />
                             <Typography variant="body2">
+                                {/* verwijderd stukje + waarom: inhoudstype bepaalt de tekst.
                                 Meer etymologie laden…
+                                */}
+                                Meer laden…
                             </Typography>
                         </Stack>
                     )}
@@ -752,7 +790,10 @@ export function EtymologyList({ dataUrl, listUrl }) {
                 maxWidth="md"
             >
                 <DialogTitle>
+                    {/* verwijderd stukje + waarom: inhoudstype bepaalt de tekst.
                     Etymologie bewerken
+                    */}
+                    {title} bewerken
                     {editingRow && (
                         <Typography component="span" variant="body2"
                                     sx={{ display: "block", mt: 0.5 }}>
@@ -763,7 +804,11 @@ export function EtymologyList({ dataUrl, listUrl }) {
                 </DialogTitle>
 
                 <DialogContent dividers>
+                    {/* verwijderd stukje + waarom: geen etymologiestatus op een voorbeeldzin.
                     {editingRow && (
+                        <EtymologyStatusEditor
+                    */}
+                    {editingRow && !examples && (
                         <EtymologyStatusEditor
                             key={`status:${editingRow.signbank_id}:${editingRow.pair_number}`}
                             row={editingRow}
@@ -773,8 +818,12 @@ export function EtymologyList({ dataUrl, listUrl }) {
                             onChanged={() => setEditChanged(true)}
                         />
                     )}
+                    {/* verwijderd stukje + waarom: open de editor van het juiste type.
                     {editingRow && (
                         <EtymologyPairs
+                    */}
+                    {editingRow && (
+                        <Editor
                             key={`${editingRow.signbank_id}:${editingRow.pair_number}`}
                             url={editingRow.edit_url}
                             pairNumber={editingRow.pair_number}

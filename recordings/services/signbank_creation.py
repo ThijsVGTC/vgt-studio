@@ -313,6 +313,7 @@ def create_signbank_entry(
     signbank_user_id,
     prepared_video_path,
     prepared_etymology_path=None,
+    prepared_example_path=None,
 ):
     """
     Bewaar de nieuwe entry en de voorbereide MP4 samen.
@@ -349,6 +350,9 @@ def create_signbank_entry(
     target_path = None
     temporary_path = None
     video_published = False
+    from .paired_content_types import EXAMPLE_SENTENCE
+    from .paired_video_storage import PairedVideoStorage
+    example_stored = None
     etymology_stored = None
 
     if prepared_etymology_path is not None and data.get("etymology"):
@@ -383,6 +387,20 @@ def create_signbank_entry(
                     "count": 0,
                     "published": 0,
                 })
+
+            # Gebaar en voorbeeldzin vormen één Signbank-transactie.
+            if prepared_example_path is not None:
+                translation = data.get("example_text", "").strip()
+                if not translation:
+                    raise ValueError("Vul de Nederlandse vertaling in.")
+                storage = PairedVideoStorage(EXAMPLE_SENTENCE)
+                example_stored = storage.store(prepared_example_path, signbank_id, data["gloss"], 1)
+                for role, value in ((EXAMPLE_SENTENCE.video_role, example_stored["url"]),
+                                    (EXAMPLE_SENTENCE.text_role, translation)):
+                    _insert(conn, "dictionary_definition", {
+                        "gloss_id": signbank_id, "role": role, "text": value,
+                        "count": 1, "published": 0,
+                    })
 
             target_path = service.get_video_path(
                 data["gloss"],
@@ -427,6 +445,11 @@ def create_signbank_entry(
         return signbank_id
 
     except Exception as exc:
+        if example_stored is not None:
+            try:
+                storage.discard_unused(example_stored)
+            except Exception:
+                logger.exception("Controleer het voorbeeldzinbestand van %s", signbank_id)
         if etymology_stored is not None:
             try:
                 discard_unused_etymology_video(etymology_stored)

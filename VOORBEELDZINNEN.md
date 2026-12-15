@@ -35,13 +35,26 @@ python manage.py migrate
 python manage.py runserver 127.0.0.1:8000
 ```
 
-1. Log in met een toegelaten bewerker met actieve Signbank-koppeling. Open /signbank/voorbeeldzinnen/ en zoek een gloss of ID. Bekijk de paren en plan een nieuwe zin met vertaling.
-2. Open Opnames → Voorbeeldzinnen. Kies Opnemen, gebruik de camera of kies een videobestand. Bekijk de opname en dien ze in.
-3. Keur af met een reden. Controleer de opmerking in Opnames. Neem opnieuw op en keur goed. Nieuwe paren starten ongepubliceerd. Bij vervanging is de bestaande publicatiestatus vooraf ingevuld en aanpasbaar.
-4. Controleer in de testdatabase de rollen vbzvideo en vbzvertaling met hetzelfde count-nummer. Controleer ook een heropname van een bestaand paar. Een verouderde versie mag niet overschrijven.
+1. Meld aan als bewerker met een actieve Signbank-koppeling. Kies bij Nieuw gebaar voor Nieuw voorbeeldzinpaar. Vul de vertaling in en kies een video of opname. Het gebaar en het eerste paar worden samen opgeslagen.
+2. Open Signbank en bewerk een bestaand gebaar. Voeg bij Voorbeeldzinnen een tweede paar toe of wijzig de tekst van een bestaand paar. Zonder nieuwe video blijft de oude video behouden.
+3. Signbank → Voorbeeldzinnen toont alleen bestaande paren met inhoud. Controleer filters, sortering en de selectie voor heropnames. Via Bewerken bij een gebaar kun je ook alleen een vertaling invoeren en Toevoegen aan opnames kiezen.
+4. Via Opnames → Voorbeeldzinnen dien je een video in. Open Videocontrole → Voorbeeldzin. Keur af met reden en dien opnieuw in. Controleer of de publicatiestatus bij heropname vooraf ingevuld en wijzigbaar is.
 5. Bij ‘Opslag controleren’ moet een beheerder eerst de Signbank-gegevens vergelijken met de opname. Er is geen automatische herhaling bij een onbekende schrijfuitkomst.
 
-De URL voor afgewerkte video's komt uit de voorlopige instellingen en verwijst naar de Signbank-site. Lokaal aangemaakte video's zijn daar niet beschikbaar. De preview vóór goedkeuring wordt door Studio geleverd. Controleer de mediapaden en de rechten vóór ingebruikname.
+## Lokale Docker-test op de voorbereide Mac
+
+Stop de bestaande test met Ctrl+C. Start opnieuw met `~/Documents/Codex/2026-12-14/new-chat/Start-VGT-Test.command`. De map testomgeving in het archief bevat een kopie van het startscript en de testconfiguratie, zonder databases of inloggegevens. Het script verwacht de code in app en de testbestanden in work naast het script. Gebruik deze configuratie uitsluitend met kopieën. Bij de oude verwijzing naar dictionary_gloss_tmp maakt prepare_test.py eerst een lokale back-up en controleert het of alle gegevens behouden zijn. Productie is niet gewijzigd. Controleer de verwijzing vóór een productie-installatie afzonderlijk.
+
+## Meldingen en mail
+
+De lokale configuratie houdt EXAMPLE_TEST_MODE op 1. Alleen thijs.vandamme@vgtc.be krijgt een Studio-melding en testmail bij een nieuw paar, rechtstreeks of na goedkeuring. Een heropname of wijziging veroorzaakt geen nieuwe melding. De mail verschijnt zonder SMTP in de Docker-log. Voor bezorging via STARTTLS zijn EXAMPLE_SMTP_HOST, EXAMPLE_SMTP_PORT (standaard 587), EXAMPLE_SMTP_USER, EXAMPLE_SMTP_PASSWORD en EXAMPLE_FROM voorzien. Gebruik de lokale omgeving voor die waarden. Bij productie EXAMPLE_STUDIO_URL instellen en EXAMPLE_TEST_MODE expliciet op 0 zetten voor caro.brosens@vgtc.be.
+
+## Uitbreiding van 15 december
+
+- frontend/example-pairs.jsx, signbank-create-dialog.jsx en signbank-edit-dialog.jsx delen de camera, preview en invoer van de vertaling.
+- frontend/studio-header.jsx toont één link met drie tabs. frontend/etymology-list.jsx en recordings/etymology_list_data.py en etymology_list_views.py delen de tabel en filters.
+- recordings/views.py en services/signbank_creation.py slaan gebaar en eerste paar samen op. recordings/example_editor.py verzorgt bewerken, afspelen en selectie van heropnames.
+- recordings/services/example_notifications.py, notification_views.py en studio/settings.py verzorgen ontvanger, e-mail en doorklikken vanuit meldingen.
 
 ## Waar en wat
 
@@ -54,7 +67,7 @@ De URL voor afgewerkte video's komt uit de voorlopige instellingen en verwijst n
 | recordings/urls.py | Nieuwe routes. Rechtstreeks toevoegen geblokkeerd om controle te behouden. |
 | recordings/models.py en migrations/0014_paired_recording.py | PairedRecording voor planning, versie, aanvrager, beoordelaar, reden en status. |
 | recordings/paired_views.py | PairedWorkflow, afgeschermde videobestanden en overdracht naar Signbank na goedkeuring. |
-| recordings/test_paired.py | Zes geïsoleerde tests met echte SQLite-paaropslag. Video-omzetting, identiteit en nasynchronisatie zijn gesimuleerd. |
+| recordings/test_paired.py | Tien geïsoleerde tests met echte SQLite-paaropslag. Video-omzetting, identiteit en nasynchronisatie zijn gesimuleerd. |
 | recordings/services/etymology_video_storage.py | Eerdere code in commentaar bewaard bij de gedeelde opslag uit de voorlopige commit. |
 
 De voorbereiding van 10 december omvat ook recordings/example_sentence_forms.py, example_sentence_pair_views.py, services/example_sentence_video_storage.py, signbank_example_sentence_pairs.py, paired_content_types.py, paired_content_pairs.py, paired_video_storage.py en studio/settings.py. Formulier, rollen, opslag en archiefpaden blijven actief. De drie overbodige modules example_sentence_pair_views.py, example_sentence_video_storage.py en signbank_example_sentence_pairs.py zijn volledig bewaard als commentaar. De nieuwe werkstroom gebruikt de gedeelde get_pairs en save_pair. De oorspronkelijke directe schrijffunctie blijft bewaard en is niet aan een actieve route gekoppeld.

@@ -3,11 +3,14 @@ import { Alert, Box, Button, Checkbox, Dialog, DialogContent, DialogTitle,
     FormControlLabel, Pagination, Paper, Stack, Tab, Tabs, TextField, Typography } from "@mui/material";
 // verwijderd stukje + waarom: de camera heeft nu een gedeelde export.
 // import { EtymologyCamera as RecordingCamera } from "./etymology-camera.jsx";
+import { ExampleVideo } from "./example-pairs.jsx";
 import { RecordingCamera } from "./etymology-camera.jsx";
 
 // Nieuwe inhoudstypes kunnen dezelfde lijst, camera en controledialoog gebruiken.
 const examples = { title: "Voorbeeldzinnen", field: "Nederlandse vertaling", add: "Nieuwe voorbeeldzin" };
-const sections = { list: "Signbank", record: "Opnames", review: "Videocontrole", done: "Goedgekeurd" };
+// verwijderd stukje + waarom: navigeren tussen inhoudstypes gebeurt bovenaan.
+// const sections = { list: "Signbank", record: "Opnames", review: "Videocontrole", done: "Goedgekeurd" };
+const sections = { review: "Te controleren", done: "Goedgekeurd" };
 
 async function json(url, options) {
     const response = await fetch(url, options);
@@ -101,7 +104,10 @@ function PairDialog({ item, routes, config, edit, csrf, close, finish }) {
                         <Typography variant="subtitle2">Paar {p.pairNumber} · {p.ambiguous ? "Dubbele gegevens" :
                             !p.complete ? "Onvolledig" : p.published ? "Gepubliceerd" : "Intern"}</Typography>
                         {p.texts.map(t => <Typography key={t.id}>{t.text}</Typography>)}
+                        {/* verwijderd stukje + waarom: lokale testvideo gebruiken indien beschikbaar.
                         {p.videos.filter(v => /^https?:\/\//i.test(v.text)).map(v => <Video key={v.id} src={v.text} />)}
+                        */}
+                        {p.videos.map(v => <ExampleVideo key={v.id} video={v} />)}
                         {edit && !p.ambiguous && <Button onClick={() => plan(p)}>Opnieuw opnemen</Button>}
                     </Paper>)}
                     {edit && pairs && <Button variant="contained" onClick={() => plan(null)}>{config.add}</Button>}
@@ -173,13 +179,20 @@ export function PairedWorkspace({ routes, config = examples }) {
     function finish(action, warning) {
         setMessage(warning || { plan: "Toegevoegd aan opnames.", submit: "Ingediend voor controle.",
             reject: "Terug naar opnames.", approve: "Opgeslagen in Signbank." }[action]);
-        change({ plan: "record", submit: "review", reject: "record", approve: "done" }[action]);
+        // verwijderd stukje + waarom: blijf op de actieve pagina na indienen of beoordelen.
+        //         change({ plan: "record", submit: "review", reject: "record", approve: "done" }[action]);
+        change(routes.section);
     }
     return <Stack className="paired-workspace" spacing={2} sx={{ py: 3 }}>
+        {/* verwijderd stukje + waarom: geef de huidige taak aan.
         <Typography variant="h4" component="h1">{config.title}</Typography>
+        */}
+        <Typography variant="h4" component="h1">{routes.section === "review" ? "Videocontrole" : "Opnames"} · {config.title}</Typography>
+        {routes.section === "review" && (
         <Tabs variant="scrollable" value={section} onChange={(_, next) => { setMessage(""); change(next); }}>
             {Object.entries(sections).map(([key, title]) => <Tab key={key} value={key} label={title} />)}
         </Tabs>
+        )}
         <Stack direction="row" spacing={1}>
             <TextField fullWidth id="paired-search" label="Zoek op gloss of Signbank-ID" value={query}
                 onChange={e => { setQuery(e.target.value); setPage(1); }} />

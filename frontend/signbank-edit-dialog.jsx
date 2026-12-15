@@ -6,6 +6,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import { SignbankDeleteEntry } from "./signbank-delete-entry.jsx";
 import { EtymologyVideoField } from "./etymology-video-field.jsx";
+import { ExamplePairs } from "./example-pairs.jsx";
 import { EtymologyPairs } from "./etymology-pairs.jsx";
 
 const saveStyle = {
@@ -502,6 +503,11 @@ export function SignbankEditDialog({ row, onClose, page = false, listUrl }) {
                                             changed.current = true;
                                         }}
                                         />
+                                    </Section>
+                                    <Section title="Voorbeeldzinnen" wide>
+                                        <ExamplePairs key={data.actions.examplePairs} url={data.actions.examplePairs}
+                                            disabled={disabled} onChanged={() => { changed.current = true; }}
+                                            onBusyChange={busy => { savingNow.current = busy; setSaving(busy); }} />
                                     </Section>
                                     <Section title="Bronnen" wide>
                                         <TextItems items={data.sources} addUrl={data.actions.addSource}
