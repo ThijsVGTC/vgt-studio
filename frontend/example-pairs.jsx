@@ -1,4 +1,6 @@
-import { PairDeleteButton } from "./pair-delete-button.jsx";
+// verwijderd stukje + waarom: de gedeelde kaart beheert beide knoppen.
+// import { PairDeleteButton } from "./pair-delete-button.jsx";
+import { PairCard, PairVideo } from "./pair-card.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from "@mui/material";
 import { RecordingCamera } from "./etymology-camera.jsx";
@@ -6,8 +8,10 @@ import { RecordingCamera } from "./etymology-camera.jsx";
 export function ExampleVideo({ video }) {
     const src = video?.preview || video?.text;
     if (!src || !/^(?:https?:\/\/|\/(?!\/)|blob:)/i.test(src)) return null;
-    return <video controls playsInline preload="metadata" src={src}
-        style={{ width: "100%", maxHeight: 300, background: "#111" }} />;
+    // verwijderd stukje + waarom: dezelfde speler voor lokale video’s.
+    //     return <video controls playsInline preload="metadata" src={src}
+    //         style={{ width: "100%", maxHeight: 300, background: "#111" }} />;
+    return <PairVideo src={src} />;
 }
 
 // Eén invoercomponent voor nieuw gebaar, bewerken en de tabel met voorbeeldzinnen.
@@ -134,21 +138,10 @@ export function ExamplePairs({ url, pairNumber, disabled, onChanged, onBusyChang
         {notice && <Alert severity={notice[0]}>{notice[1]}</Alert>}
         {!data && !notice && <Typography>Laden…</Typography>}
         {!draft && data?.pairs.filter(p => pairNumber == null || p.pairNumber === pairNumber).map(p =>
-            <Paper key={p.revision} variant="outlined" sx={{ p: 1.5 }}>
-                <Typography variant="subtitle2">Paar {p.pairNumber} · {p.published ? "Gepubliceerd" : "Intern"}</Typography>
-                {p.videos.map(v => <ExampleVideo key={v.id} video={v} />)}
-                {p.texts.map(t => <Typography key={t.id}>{t.text}</Typography>)}
-                {p.ambiguous ? <Alert severity="warning">Controleer de dubbele koppeling in Signbank.</Alert> :
-                    data.canEdit && <Button disabled={disabled} onClick={() => setDraft({
-                        pair: p, text: p.texts[0]?.text || "", published: p.published
-                    })}>Voorbeeldzinpaar bewerken</Button>}
-                {/* verwijderd stukje + waarom: dezelfde rode tekstknop voor etymologie en voorbeeldzin.
-                {data.canEdit && !p.ambiguous && <Button color="error" disabled={disabled}
-                    onClick={() => remove(p)}>Paar verwijderen</Button>}
-                */}
-                {data.canEdit && !p.ambiguous &&
-                    <PairDeleteButton disabled={disabled} onClick={() => remove(p)} />}
-            </Paper>)}
+            <PairCard key={p.revision} pair={p} label="Voorbeeldzinpaar" canEdit={data.canEdit}
+                disabled={disabled} onRemove={() => remove(p)}
+                onEdit={() => setDraft({ pair: p, text: p.texts[0]?.text || "", published: p.published })}
+                renderVideo={video => <ExampleVideo video={video} />} />)}
         {data?.canEdit && (draft || pairNumber == null) &&
             <ExampleFields value={draft} onChange={setDraft} disabled={disabled} allowPlan />}
         {draft && !draft.camera && <Stack spacing={1} direction="row">
@@ -160,3 +153,21 @@ export function ExamplePairs({ url, pairNumber, disabled, onChanged, onBusyChang
         </Stack>}
     </Stack>;
 }
+
+// verwijderd stukje + waarom: beide editors delen nu de videokaart van Voorbeeldzin.
+//         {!draft && data?.pairs.filter(p => pairNumber == null || p.pairNumber === pairNumber).map(p =>
+//             <Paper key={p.revision} variant="outlined" sx={{ p: 1.5 }}>
+//                 <Typography variant="subtitle2">Paar {p.pairNumber} · {p.published ? "Gepubliceerd" : "Intern"}</Typography>
+//                 {p.videos.map(v => <ExampleVideo key={v.id} video={v} />)}
+//                 {p.texts.map(t => <Typography key={t.id}>{t.text}</Typography>)}
+//                 {p.ambiguous ? <Alert severity="warning">Controleer de dubbele koppeling in Signbank.</Alert> :
+//                     data.canEdit && <Button disabled={disabled} onClick={() => setDraft({
+//                         pair: p, text: p.texts[0]?.text || "", published: p.published
+//                     })}>Voorbeeldzinpaar bewerken</Button>}
+//                 {/* verwijderd stukje + waarom: dezelfde rode tekstknop voor etymologie en voorbeeldzin.
+//                 {data.canEdit && !p.ambiguous && <Button color="error" disabled={disabled}
+//                     onClick={() => remove(p)}>Paar verwijderen</Button>}
+//                 */}
+//                 {data.canEdit && !p.ambiguous &&
+//                     <PairDeleteButton disabled={disabled} onClick={() => remove(p)} />}
+//             </Paper>)}

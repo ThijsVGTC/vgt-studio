@@ -39,6 +39,14 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
     const [notice, setNotice] = useState("");
     const [warning, setWarning] = useState("");
     const [queueStale, setQueueStale] = useState(false);
+    const [startRequested, setStartRequested] = useState(false);
+    useEffect(() => {
+        if (startRequested && data && !loading) {
+            setStartRequested(false);
+            handleReviewed({ message: "Videocontrole gestart." }, true);
+        }
+    }, [startRequested, data, loading]);
+
     const reviewBusyRef = useRef(false);
 
     function changeReviewBusy(value) {
@@ -242,6 +250,23 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                 }
 
                 if (!controller.signal.aborted) {
+                    // Oude snelkoppelingen openen hetzelfde venster als Bekijken of Starten.
+                    const direct = target.searchParams.get("item");
+                    const start = target.searchParams.get("start") === "1";
+                    if (direct || start) {
+                        const clean = new URL(listUrl, window.location.href);
+                        clean.searchParams.set("status", result.status);
+                        clean.searchParams.set("page", result.page);
+                        if (result.query) clean.searchParams.set("q", result.query);
+                        window.history.replaceState(window.history.state, "", clean.href);
+                        if (direct) {
+                            const row = result.rows.find(item => String(item.id) === direct);
+                            if (row) setReviewRow(row);
+                            else setWarning("Deze video staat niet meer in de controlelijst.");
+                        } else {
+                            setStartRequested(true);
+                        }
+                    }
                     setData(result);
                     setQueueStale(false);
                 }
@@ -262,8 +287,11 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
         return () => controller.abort();
     }, [dataUrl, retry]);
 
-            if (reviewBusyRef.current) return;
+            // verwijderd stukje + waarom: blokkeer enkel navigatie en houd het venster zichtbaar tijdens opslaan.
+            //             if (reviewBusyRef.current) return;
+            //     function changeParam(key, value) {
     function changeParam(key, value) {
+        if (reviewBusyRef.current) return;
         const target = new URL(listUrl, window.location.href);
         target.search = window.location.search;
         target.searchParams.set(key, String(value));
@@ -385,7 +413,11 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                     variant="scrollable"
                     scrollButtons="auto"
                     aria-label="Status videocontrole">
+                    {/* verwijderd stukje + waarom: toon bijzondere verwerkingsstatussen zodra er items in staan.
                     {data.tabs.map((tab) => (
+                    */}
+                    {data.tabs.filter(tab => tab.count || tab.value === data.status ||
+                        !["PROCESSING", "CHECK_REQUIRED"].includes(tab.value)).map((tab) => (
                         <Tab
                             key={tab.value}
                             value={tab.value}
@@ -443,16 +475,25 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                             {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                             <TableCell>Gloss / paar</TableCell>
                             */}
+                            {/* verwijderd stukje + waarom: dezelfde kolommen voor alle soorten.
                             <TableCell>{data.glossReview ? "Gloss" : "Gloss / paar"}</TableCell>
+                            */}
+                            <TableCell>{"Gloss / paar"}</TableCell>
                             <TableCell>Status</TableCell>
                             {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                             <TableCell>Ingediend door</TableCell>
                             */}
+                            {/* verwijderd stukje + waarom: dezelfde kolommen voor alle soorten.
                             <TableCell>{data.glossReview ? "Wie opname?" : "Ingediend door"}</TableCell>
+                            */}
+                            <TableCell>{"Ingediend door"}</TableCell>
                             {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                             <TableCell>Ingediend op</TableCell>
                             */}
+                            {/* verwijderd stukje + waarom: dezelfde kolommen voor alle soorten.
                             <TableCell>{data.glossReview ? "Opnamedatum" : "Ingediend op"}</TableCell>
+                            */}
+                            <TableCell>{"Ingediend op"}</TableCell>
                             <TableCell>Controleopmerking</TableCell>
                             <TableCell>Actie</TableCell>
                         </TableRow>
@@ -508,7 +549,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                     {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                                     {row.uploadedBy || "—"}
                                     */}
+                                    {/* verwijderd stukje + waarom: dezelfde kolommen voor alle soorten.
                                     {row.recordingBy || row.uploadedBy || "—"}
+                                    */}
+                                    {row.uploadedBy || "—"}
                                 </TableCell>
 
                                 <TableCell sx={{
@@ -520,7 +564,9 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                     )}
                                     */}
                                     {row.uploadedAt ? dateFormat.format(new Date(row.uploadedAt))
-                                        : row.recordingDate || "—"}
+                                        // verwijderd stukje + waarom: de opnamedatum is niet de indiendatum.
+                                        //                                         : row.recordingDate || "—"}
+                                        : "—"}
                                 </TableCell>
 
                                 <TableCell sx={{
@@ -610,6 +656,7 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                 />
                             </Box>
 
+                            {/* verwijderd stukje + waarom: toon Signbank-details onder de vergelijking, zodat de video’s gelijk staan.
                             {data.glossReview && <Stack spacing={1}>
                                 {reviewRow.detailUrl && <Link href={reviewRow.detailUrl} target="_blank" rel="noopener">
                                     Gebaar bekijken en bewerken in Signbank
@@ -617,6 +664,8 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                 {reviewRow.labels && <Typography>{reviewRow.labels}</Typography>}
                                 {reviewRow.signInfo && <Typography>{reviewRow.signInfo}</Typography>}
                             </Stack>}
+                            */}
+
                             {reviewRow.sourceConflict && (
                                 <Alert severity="warning">
                                     {reviewRow.sourceConflict}
@@ -736,6 +785,14 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                 </Typography>
                             </Paper>
 
+                            {data.glossReview && <Stack spacing={1}>
+                                <Typography>Opname door {reviewRow.recordingBy || "—"} · {reviewRow.recordingDate || "—"}</Typography>
+                                {reviewRow.detailUrl && <Link href={reviewRow.detailUrl} target="_blank" rel="noopener">
+                                    Gebaar bekijken en bewerken in Signbank
+                                </Link>}
+                                {reviewRow.labels && <Typography>{reviewRow.labels}</Typography>}
+                                {reviewRow.signInfo && <Typography>{reviewRow.signInfo}</Typography>}
+                            </Stack>}
                             {notice && (
                                 <Alert severity="success">
                                     {notice}

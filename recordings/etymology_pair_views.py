@@ -244,6 +244,9 @@ def delete_etymology_pair_view(request, signbank_id, examples=False):
         args = (signbank_id, pair_number, request.POST.get("expected_revision", ""), identity.signbank_id)
         if examples:
             delete_pair(EXAMPLE_SENTENCE, *args)
+            from .models import PairEditorialStatus
+            PairEditorialStatus.objects.filter(kind=EXAMPLE_SENTENCE.key, signbank_id=signbank_id,
+                                               pair_number=pair_number).delete()
         else:
             delete_etymology_pair(*args)
     except ValueError as exc:

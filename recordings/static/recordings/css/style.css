@@ -3067,6 +3067,8 @@ html[data-reading-mode="true"] .vgt-signbank-create-dialog {
     align-items: center;
 }
 #recordings-react-list form[hidden] { display: none; }
+/* Alle drie de videocontroles gebruiken dezelfde tabelkop. */
+.site-main :is(#gloss-review-root, #etymology-video-review-react) .MuiTableCell-head,
 .site-main :is(#recordings-react-list, #etymology-recordings-react-list, #paired-content-root) .MuiTableCell-head {
     background-color: var(--surface-color, #eef2f3);
     color: inherit;

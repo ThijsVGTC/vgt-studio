@@ -15,6 +15,7 @@ from .etymology_recording_upload_views import (submit_etymology_recording_video,
 from .etymology_recording_screen_views import (etymology_recording_screen, etymology_recording_screen_data,)
 from .etymology_series_views import (start_etymology_series,etymology_series_report,etymology_series_report_data,etymology_series_resume,etymology_series_restart,etymology_series_stop,)
 from .etymology_capture_views import (approve_etymology_capture,skip_etymology_capture,)
+from .etymology_status_views import example_update_status
 from .etymology_bulk_upload_views import (etymology_bulk_upload_config,etymology_bulk_upload_page,etymology_bulk_upload_file)
 from .etymology_video_review_views import (etymology_video_review,etymology_video_review_data,)
 from .etymology_video_review_actions import (etymology_video_reject,etymology_video_approve,)
@@ -32,6 +33,8 @@ from . import paired_recordings as paired
 urlpatterns = [
     path("signbank/voorbeeldzinnen/data/", etymology_list, {"examples": True}, name="examples_data"),
     path("signbank/voorbeeldzinnen/opnames/", example_editor.bulk, name="examples_bulk"),
+    path("signbank/<int:signbank_id>/voorbeeldzinnen/<int:pair_number>/status/",
+         example_update_status, name="example_update_status"),
     path("signbank/<int:signbank_id>/voorbeeldzinnen/verwijderen/", delete_etymology_pair_view,
          {"examples": True}, name="examples_delete"),
     path("video-controle/data/", gloss_review.listing, name="gloss_review_data"),

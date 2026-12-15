@@ -1,4 +1,6 @@
-import { PairDeleteButton } from "./pair-delete-button.jsx";
+// verwijderd stukje + waarom: de gedeelde kaart beheert beide knoppen.
+// import { PairDeleteButton } from "./pair-delete-button.jsx";
+import { PairCard, PairVideo } from "./pair-card.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, Paper, Stack, Typography } from "@mui/material";
 import { EtymologyPairForm } from "./etymology-pair-form.jsx";
@@ -19,6 +21,7 @@ export function EtymologyPlayer({ url, resolveUrl }) {
   ) {
     return (
       <EtymologyVideoField
+        previewOnly
         defaultValue={url}
         resolveUrl={resolveUrl}
         label="Etymologievideo"
@@ -36,15 +39,17 @@ export function EtymologyPlayer({ url, resolveUrl }) {
       "/signbank/dictionary/protected_media/etymologyvideo/"
     )
   ) {
-    return (
-      <video
-        src={url}
-        controls
-        playsInline
-        preload="metadata"
-        style={{ width: "100%", maxHeight: 360, background: "#000" }}
-      />
-    );
+    // verwijderd stukje + waarom: dezelfde afmetingen als voorbeeldzin.
+    //     return (
+    //       <video
+    //         src={url}
+    //         controls
+    //         playsInline
+    //         preload="metadata"
+    //         style={{ width: "100%", maxHeight: 360, background: "#000" }}
+    //       />
+    //     );
+    return <PairVideo src={url} />;
   }
 
   return <Typography sx={{ overflowWrap: "anywhere" }}>{url}</Typography>;
@@ -263,71 +268,11 @@ async function deletePair(pair) {
         <Typography>Nog geen etymologie toegevoegd.</Typography>
       )}
 
-      {data.pairs
-        .filter((pair) =>
-          pairNumber === undefined || pair.pairNumber === pairNumber
-        )
-        .map((pair) => (
-        <Paper key={pair.pairNumber} variant="outlined" sx={{ p: 2 }}>
-          <Stack spacing={1}>
-            <Typography fontWeight={700}>
-              Etymologie {pair.pairNumber}
-            </Typography>
-
-            {pair.ambiguous && (
-              <Alert severity="warning">
-                Bij dit nummer staan meerdere notities. De koppeling moet
-                eerst worden nagekeken.
-              </Alert>
-            )}
-
-            {pair.videos.map((video) => (
-                <EtymologyPlayer
-                    key={`${video.id}-${video.text}`}
-                    url={video.text}
-                    resolveUrl={data.vimeoPreviewUrl}
-                />
-            ))}
-
-            {pair.texts.map((text) => (
-              <Typography key={text.id} sx={{ whiteSpace: "pre-wrap" }}>
-                {text.text}
-              </Typography>
-            ))}
-            {data.canEdit && !pair.ambiguous && (
-            <Button
-                variant="outlined"
-                disabled={
-                disabled || saving || blocked || activePair !== undefined
-                }
-                onClick={() => setActivePair(pair)}
-                sx={{ alignSelf: "flex-end" }}
-            >
-                Paar bewerken
-            </Button>
-            )}
-            {allowDelete && data.canEdit && !pair.ambiguous && (
-            /* verwijderd stukje + waarom: dezelfde rode tekstknop voor etymologie en voorbeeldzin.
-            <Button
-                variant="outlined"
-                color="error"
-                disabled={
-                disabled || saving || blocked || activePair !== undefined
-                }
-                onClick={() => deletePair(pair)}
-                sx={{ alignSelf: "flex-end", textTransform: "none" }}
-            >
-                Paar verwijderen
-            </Button>
-            */
-            <PairDeleteButton
-                disabled={disabled || saving || blocked || activePair !== undefined}
-                onClick={() => deletePair(pair)}
-            />
-            )}
-          </Stack>
-        </Paper>
-      ))}
+      {data.pairs.filter(pair => pairNumber === undefined || pair.pairNumber === pairNumber)
+        .map(pair => <PairCard key={pair.pairNumber} pair={pair} label="Etymologiepaar"
+          canEdit={data.canEdit} disabled={disabled || saving || blocked || activePair !== undefined}
+          onEdit={() => setActivePair(pair)} onRemove={allowDelete ? () => deletePair(pair) : null}
+          renderVideo={video => <EtymologyPlayer url={video.text} resolveUrl={data.vimeoPreviewUrl} />} />)}
       {data.canEdit && activePair !== undefined && (
   <Paper variant="outlined" sx={{ p: 2 }}>
     <EtymologyPairForm
@@ -354,3 +299,70 @@ async function deletePair(pair) {
     </Stack>
   );
 }
+
+// verwijderd stukje + waarom: beide editors delen nu de videokaart van Voorbeeldzin.
+//       {data.pairs
+//         .filter((pair) =>
+//           pairNumber === undefined || pair.pairNumber === pairNumber
+//         )
+//         .map((pair) => (
+//         <Paper key={pair.pairNumber} variant="outlined" sx={{ p: 2 }}>
+//           <Stack spacing={1}>
+//             <Typography fontWeight={700}>
+//               Etymologie {pair.pairNumber}
+//             </Typography>
+//
+//             {pair.ambiguous && (
+//               <Alert severity="warning">
+//                 Bij dit nummer staan meerdere notities. De koppeling moet
+//                 eerst worden nagekeken.
+//               </Alert>
+//             )}
+//
+//             {pair.videos.map((video) => (
+//                 <EtymologyPlayer
+//                     key={`${video.id}-${video.text}`}
+//                     url={video.text}
+//                     resolveUrl={data.vimeoPreviewUrl}
+//                 />
+//             ))}
+//
+//             {pair.texts.map((text) => (
+//               <Typography key={text.id} sx={{ whiteSpace: "pre-wrap" }}>
+//                 {text.text}
+//               </Typography>
+//             ))}
+//             {data.canEdit && !pair.ambiguous && (
+//             <Button
+//                 variant="outlined"
+//                 disabled={
+//                 disabled || saving || blocked || activePair !== undefined
+//                 }
+//                 onClick={() => setActivePair(pair)}
+//                 sx={{ alignSelf: "flex-end" }}
+//             >
+//                 Paar bewerken
+//             </Button>
+//             )}
+//             {allowDelete && data.canEdit && !pair.ambiguous && (
+//             /* verwijderd stukje + waarom: dezelfde rode tekstknop voor etymologie en voorbeeldzin.
+//             <Button
+//                 variant="outlined"
+//                 color="error"
+//                 disabled={
+//                 disabled || saving || blocked || activePair !== undefined
+//                 }
+//                 onClick={() => deletePair(pair)}
+//                 sx={{ alignSelf: "flex-end", textTransform: "none" }}
+//             >
+//                 Paar verwijderen
+//             </Button>
+//             */
+//             <PairDeleteButton
+//                 disabled={disabled || saving || blocked || activePair !== undefined}
+//                 onClick={() => deletePair(pair)}
+//             />
+//             )}
+//           </Stack>
+//         </Paper>
+//       ))}

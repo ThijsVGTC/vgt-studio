@@ -127,3 +127,11 @@ git push -u origin feature/voorbeeldzinnen-react
 - frontend/etymology-bulk-upload.jsx en recordings/etymology_bulk_upload_views.py accepteren nu ook gewone gebaren uit Opnames. Combineer GLOSS.mp4, GLOSS-ID.mp4 of ID.mp4 met de bestaande bestandsnamen voor paren. Kies per opname één bestand. De markeringen -ety- en -vbz- zijn gereserveerd voor paren. Bij dubbele glossen gebruik je het Signbank-ID. Een al gekoppelde nieuwe video blijft behouden.
 - frontend/recording-list.jsx en recordings/recording_list_views.py openen de gezamenlijke upload. Na verwerking controleer je de video onder Videocontrole → Gebaar.
 - frontend/pair-delete-button.jsx geeft de beide editors dezelfde rode tekstknop zonder rand. De bevestiging en controle op openstaande opnames blijven actief.
+
+## Versie 6 – gedeelde videokaart, werkstatus en videocontrole
+
+- frontend/pair-card.jsx wordt door beide editors gebruikt. Video’s zijn maximaal 300 px hoog en gebruiken de beschikbare breedte. frontend/etymology-video-field.jsx verbergt het URL-veld in het overzicht. Vimeo houdt de eigen afspeelknoppen.
+- frontend/etymology-list.jsx en etymology-status-editor.jsx tonen de werkstatus boven beide kaarten. In de kaart staat Gepubliceerd of Intern. Publicatie wijzig je via Paar bewerken. Status opslaan beïnvloedt de publicatie niet.
+- recordings/etymology_status_views.py en etymology_list_data.py houden de redactionele status per voorbeeldzin apart bij. Een lopende opname heeft voorrang. Na een inhoudswijziging geldt de handmatige status van de vorige tekst of video niet meer.
+- recordings/views.py stuurt oude controlelinks naar dezelfde React-pagina. recordings/gloss_review.py levert indiener en tijd voor nieuwe uploads. Historische indiengegevens blijven leeg. frontend/etymology-video-review.jsx plaatst de gebaarinformatie onder de video’s. De knoppen blijven tijdens het opslaan zichtbaar en tijdelijk uitgeschakeld.
+- Migraties 0016 en 0017 worden automatisch uitgevoerd door Start-VGT-Test.command. Ze voegen indiengegevens en een tabel voor werkstatussen toe aan de Studio-database. Geen wijziging aan het Signbank-schema.

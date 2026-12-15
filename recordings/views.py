@@ -183,7 +183,10 @@ def bulk_video_upload(request):
             matched_item.recording_workflow_status = "TODO"
             matched_item.signbank_exported = False
 
+            matched_item.video_uploaded_by = request.user.get_username()
+            matched_item.video_uploaded_at = timezone.now()
             matched_item.save(update_fields=[
+                "video_uploaded_by", "video_uploaded_at",
                 "new_video",
                 "new_video_status",
                 "review_status",
@@ -280,86 +283,92 @@ def video_review_item(
     signbank_id,
 ):
 
-    item = get_object_or_404(
-        RecordingItem,
-        signbank_id=signbank_id,
-    )
-    signbank_entry = SignbankEntry.objects.filter(
-        signbank_id=item.signbank_id
-    ).first()
-
-    functional_labels = get_signbank_functional_labels(signbank_entry)
-
-    if not item.new_video and not item.rejected_video:
-        return redirect(
-            "video_review_overview"
-        )
-
-    return render(
-        request,
-        "recordings/video_review.html",
-        {
-            "item": item,
-            "signbank_entry": signbank_entry,
-            "functional_labels": functional_labels,
-            "single_item": True,
-            "return_to": "overview",
-        },
-    )
+    # verwijderd stukje + waarom: gebruik ook voor een afzonderlijk gebaar het gedeelde React-venster.
+    #     item = get_object_or_404(
+    #         RecordingItem,
+    #         signbank_id=signbank_id,
+    #     )
+    #     signbank_entry = SignbankEntry.objects.filter(
+    #         signbank_id=item.signbank_id
+    #     ).first()
+    #
+    #     functional_labels = get_signbank_functional_labels(signbank_entry)
+    #
+    #     if not item.new_video and not item.rejected_video:
+    #         return redirect(
+    #             "video_review_overview"
+    #         )
+    #
+    #     return render(
+    #         request,
+    #         "recordings/video_review.html",
+    #         {
+    #             "item": item,
+    #             "signbank_entry": signbank_entry,
+    #             "functional_labels": functional_labels,
+    #             "single_item": True,
+    #             "return_to": "overview",
+    #         },
+    #     )
+    # Behoud de exacte video bij een rechtstreekse link vanuit Signbank-export.
+    item = get_object_or_404(RecordingItem, signbank_id=signbank_id)
+    return redirect(f"{reverse('video_review_overview')}?item={item.pk}")
 
 @login_required
 def video_review(request):
-    items = (
-        RecordingItem.objects
-        .exclude(new_video="")
-        .filter(new_video_status="WACHT_OP_CONTROLE")
-        .order_by("id")
-    )
-
-    total_count = items.count()
-
-    if total_count == 0:
-        return render(
-            request,
-            "recordings/video_review.html",
-            {
-                "item": None,
-                "total_count": 0,
-                "position": 0,
-            },
-        )
-
-    item = items.first()
-    
-    signbank_entry = SignbankEntry.objects.filter(
-        signbank_id=item.signbank_id
-    ).first()
-
-    functional_labels = get_signbank_functional_labels(signbank_entry)
-
-    approved_count = RecordingItem.objects.filter(
-        new_video_status="GOEDGEKEURD"
-    ).count()
-
-    rejected_count = RecordingItem.objects.filter(
-        new_video_status="AFGEKEURD"
-    ).count()
-
-    return render(
-        request,
-        "recordings/video_review.html",
-        {
-            "item": item,
-            "signbank_entry": signbank_entry,
-            "functional_labels": functional_labels,
-            "total_count": total_count,
-            "position": 1,
-            "approved_count": approved_count,
-            "rejected_count": rejected_count,
-            "single_item": False,
-            "return_to": "queue",
-        },
-    )
+    # verwijderd stukje + waarom: de oude reeks opent nu de React-wachtlijst.
+    #     items = (
+    #         RecordingItem.objects
+    #         .exclude(new_video="")
+    #         .filter(new_video_status="WACHT_OP_CONTROLE")
+    #         .order_by("id")
+    #     )
+    #
+    #     total_count = items.count()
+    #
+    #     if total_count == 0:
+    #         return render(
+    #             request,
+    #             "recordings/video_review.html",
+    #             {
+    #                 "item": None,
+    #                 "total_count": 0,
+    #                 "position": 0,
+    #             },
+    #         )
+    #
+    #     item = items.first()
+    #
+    #     signbank_entry = SignbankEntry.objects.filter(
+    #         signbank_id=item.signbank_id
+    #     ).first()
+    #
+    #     functional_labels = get_signbank_functional_labels(signbank_entry)
+    #
+    #     approved_count = RecordingItem.objects.filter(
+    #         new_video_status="GOEDGEKEURD"
+    #     ).count()
+    #
+    #     rejected_count = RecordingItem.objects.filter(
+    #         new_video_status="AFGEKEURD"
+    #     ).count()
+    #
+    #     return render(
+    #         request,
+    #         "recordings/video_review.html",
+    #         {
+    #             "item": item,
+    #             "signbank_entry": signbank_entry,
+    #             "functional_labels": functional_labels,
+    #             "total_count": total_count,
+    #             "position": 1,
+    #             "approved_count": approved_count,
+    #             "rejected_count": rejected_count,
+    #             "single_item": False,
+    #             "return_to": "queue",
+    #         },
+    #     )
+    return redirect(f"{reverse('video_review_overview')}?start=1")
 
 @login_required
 def video_review_signbank_info(request, signbank_id):

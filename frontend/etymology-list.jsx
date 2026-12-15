@@ -813,7 +813,10 @@ export function EtymologyList({ dataUrl, listUrl, examples = false }) {
                     {editingRow && (
                         <EtymologyStatusEditor
                     */}
+                    {/* verwijderd stukje + waarom: ook het voorbeeldzinvenster toont de werkstatus.
                     {editingRow && !examples && (
+                    */}
+                    {editingRow && (
                         <EtymologyStatusEditor
                             key={`status:${editingRow.signbank_id}:${editingRow.pair_number}`}
                             row={editingRow}

@@ -10,7 +10,10 @@
     {% comment %}verwijderd stukje + waarom: vernieuw het stijlblad met de gedeelde invoerhoogte.
     <link rel="stylesheet" href="{% static 'recordings/css/style.css' %}">
     {% endcomment %}
+    {% comment %}verwijderd stukje + waarom: vernieuw de tabelstijl.
     <link rel="stylesheet" href="{% static 'recordings/css/style.css' %}?v=filters-4">
+    {% endcomment %}
+    <link rel="stylesheet" href="{% static 'recordings/css/style.css' %}?v=filters-6">
     <script>
         document.documentElement.classList.add("studio-js");
     </script>
@@ -148,9 +151,15 @@
         src="{% static 'recordings/js/studio-header.js' %}?v=paired-4"
     ></script>
     {% endcomment %}
+    {% comment %}verwijderd stukje + waarom: vernieuw de gedeelde React-controle.
     <script
         type="module"
         src="{% static 'recordings/js/studio-header.js' %}?v=paired-5"
+    ></script>
+    {% endcomment %}
+    <script
+        type="module"
+        src="{% static 'recordings/js/studio-header.js' %}?v=paired-6"
     ></script>
     {% endif %}
     {% endblock %}

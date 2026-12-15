@@ -372,3 +372,35 @@ class PairedTests(TestCase):
             self.assertEqual(upload(name).status_code, 409)
         self.assertEqual(upload("TEST-A.mov").status_code, 400)
         self.assertEqual(self.client.get(reverse("gloss_review_data")).json()["filteredCount"], 3)
+
+    def test_example_editorial_status(self):
+        pk = self.post("plan", signbank_id=42, text="Mijn zin.")["id"]
+        self.submit(pk, 1)
+        self.post("approve", id=pk, version=2, published="1")
+        table = reverse("examples_data")
+        row, = self.client.get(table).json()["rows"]
+        self.assertTrue(row["published"])
+        payload = dict(status="DISCUSS", expected_status=row["status"], editorial_revision=row["editorial_revision"])
+        result = self.client.post(row["status_url"], payload)
+        self.assertEqual(result.status_code, 200, result.content)
+        self.assertEqual(self.client.post(row["status_url"], payload).status_code, 409)
+        updated, = self.client.get(table, {"status": "DISCUSS"}).json()["rows"]
+        self.assertEqual(updated["status_label"], "Te bespreken")
+        self.assertTrue(self.pairs()[0]["published"])
+        self.post("plan", signbank_id=42, text="Mijn zin.", pair_number=1, revision=self.pairs()[0]["revision"])
+        queued, = self.client.get(table).json()["rows"]
+        self.assertEqual(queued["status"], "QUEUED")
+        self.assertIsNone(queued["status_url"])
+        payload.update(expected_status="QUEUED", status="APPROVED")
+        self.assertEqual(self.client.post(row["status_url"], payload).status_code, 409)
+
+    def test_legacy_review_urls(self):
+        from .models import RecordingItem
+        item = RecordingItem.objects.create(signbank_id=42, gloss_id="TEST", new_video="test.mp4",
+                                            new_video_status="GOEDGEKEURD")
+        self.assertRedirects(self.client.get(reverse("video_review_item", args=[42])),
+                             reverse("video_review_overview") + f"?item={item.pk}")
+        self.assertRedirects(self.client.get(reverse("video_review")), reverse("video_review_overview") + "?start=1")
+        result = self.client.get(reverse("gloss_review_data"), {"item": item.pk}).json()
+        self.assertEqual(result["status"], "APPROVED")
+        self.assertEqual(result["rows"][0]["id"], item.pk)

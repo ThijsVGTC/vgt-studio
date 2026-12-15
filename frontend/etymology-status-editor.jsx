@@ -48,6 +48,7 @@ export function EtymologyStatusEditor({
         try {
             const body = new URLSearchParams({
                 status: selected,
+                editorial_revision: row.editorial_revision || "",
                 expected_status: currentStatus,
             });
 
@@ -122,8 +123,12 @@ export function EtymologyStatusEditor({
                     </Alert>
                 )}
 
+                {/* verwijderd stukje + waarom: toon geen inactief formulier bij een vaste opnamestatus.
                 <Stack direction="row" useFlexGap flexWrap="wrap"
                        spacing={1} alignItems="center">
+                */}
+                {row.status_url ? <Stack direction="row" useFlexGap spacing={1}
+                       sx={{ flexWrap: "wrap", alignItems: "center" }}>
                     <TextField
                         select
                         size="small"
@@ -161,7 +166,9 @@ export function EtymologyStatusEditor({
                     >
                         {saving ? "Opslaan…" : "Status opslaan"}
                     </Button>
-                </Stack>
+                </Stack> : <Typography variant="body2">
+                    {row.status === "QUEUED" ? "De opname bepaalt de werkstatus." : "Status niet wijzigbaar."}
+                </Typography>}
             </Stack>
         </Paper>
     );

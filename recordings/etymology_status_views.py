@@ -145,3 +145,31 @@ def etymology_update_status(request, signbank_id, pair_number):
         "status": new_status,
         "statusLabel": EtymologyPairWorkflow.Status(new_status).label,
     })
+
+@login_required
+@require_POST
+@csrf_protect
+@transaction.atomic
+def example_update_status(request, signbank_id, pair_number):
+    from .etymology_list_data import paired_rows, EXAMPLE_SENTENCE
+    from .models import PairEditorialStatus
+
+    def fail(message, code=409):
+        return JsonResponse(dict(success=False, error=message), status=code)
+
+    if not can_edit_signbank(request.user):
+        return fail("Je mag de status niet wijzigen.", 403)
+    status = request.POST.get("status")
+    if status not in {"ADDED", "DISCUSS", "APPROVED"}:
+        return fail("Ongeldige werkstatus.", 400)
+    get_object_or_404(SignbankEntry.objects.select_for_update(), signbank_id=signbank_id)
+    row = next((r for r in paired_rows(EXAMPLE_SENTENCE, signbank_id)
+                if r["pair_number"] == pair_number), None)
+    if (not row or row["ambiguous"] or row["status"] == "QUEUED"
+            or request.POST.get("expected_status") != row["status"]
+            or request.POST.get("editorial_revision") != row["editorial_revision"]):
+        return fail("Het paar of de werkstatus is gewijzigd. Vernieuw de lijst.")
+    saved, _ = PairEditorialStatus.objects.update_or_create(
+        kind=EXAMPLE_SENTENCE.key, signbank_id=signbank_id, pair_number=pair_number,
+        defaults=dict(status=status, revision=row["editorial_revision"]))
+    return JsonResponse(dict(success=True, status=status, statusLabel=saved.get_status_display()))

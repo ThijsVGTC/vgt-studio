@@ -26,7 +26,9 @@ def etymology_list(request, examples=False):
 
     status_choices = list(EtymologyPairWorkflow.Status.choices)
     if examples:
-        status_choices = [(k, v) for k, v in status_choices if k in {"ADDED", "PUBLISHED", "QUEUED"}]
+        # verwijderd stukje + waarom: toon ook de handmatig gekozen werkstatussen.
+        #         status_choices = [(k, v) for k, v in status_choices if k in {"ADDED", "PUBLISHED", "QUEUED"}]
+        status_choices = [(k, v) for k, v in status_choices if k != "RECORDED"]
     valid_statuses = {value for value, label in status_choices}
 
     if status not in valid_statuses | {"", "unclassified"}:
@@ -134,7 +136,9 @@ def etymology_list(request, examples=False):
 
         row["status_url"] = (
             reverse(
-                "etymology_update_status",
+                # verwijderd stukje + waarom: status per type bewaren.
+                #                 "etymology_update_status",
+                "example_update_status" if examples else "etymology_update_status",
                 kwargs={
                     "signbank_id": row["signbank_id"],
                     "pair_number": row["pair_number"],
@@ -142,7 +146,10 @@ def etymology_list(request, examples=False):
             )
             # verwijderd stukje + waarom: status van voorbeeldzinnen wordt afgeleid.
             #             if row["can_open_gloss"] and not row["ambiguous"]
-            if not examples and row["can_open_gloss"] and not row["ambiguous"]
+            # verwijderd stukje + waarom: openstaande opnames bepalen zelf hun status.
+            #             if not examples and row["can_open_gloss"] and not row["ambiguous"]
+            if row["can_open_gloss"] and not row["ambiguous"]
+            and not (examples and row["status"] == "QUEUED")
             else None
         )
 

@@ -263,6 +263,9 @@ class RecordingItem(models.Model):
     )
     thumbnail_path = models.CharField(max_length=500, blank=True,)
     video_hash = models.CharField(max_length=64,blank=True,)
+    # Videocontrole toont de indiener en invoerdatum los van de opnamedag.
+    video_uploaded_by = models.CharField(max_length=254, blank=True)
+    video_uploaded_at = models.DateTimeField(null=True, blank=True)
     new_video = models.FileField(upload_to="recordings/new/",blank=True,null=True,)
     rejected_video = models.FileField(upload_to="recordings/rejected/",blank=True,null=True,)
     VIDEO_REVIEW_CHOICES = [("WACHT_OP_CONTROLE", "Wacht op controle"),("GOEDGEKEURD", "Goedgekeurd"),("AFGEKEURD", "Afgekeurd"),]
@@ -988,3 +991,16 @@ class PairedAttempt(models.Model):
             models.UniqueConstraint(fields=["job"], condition=models.Q(status="PENDING"),
                                     name="one_pending_paired_attempt")
         ]
+
+
+class PairEditorialStatus(models.Model):
+    """Redactionele status per inhoudstype, onafhankelijk van publicatie en opname."""
+    kind = models.CharField(max_length=32)
+    signbank_id = models.PositiveIntegerField()
+    pair_number = models.PositiveIntegerField()
+    revision = models.CharField(max_length=64)
+    status = models.CharField(max_length=20, choices=EtymologyPairWorkflow.Status.choices)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["kind", "signbank_id", "pair_number"],
+                                               name="unique_pair_editorial_status")]

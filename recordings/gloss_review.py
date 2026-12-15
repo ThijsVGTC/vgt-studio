@@ -16,7 +16,10 @@ from .models import RecordingItem
 from .permissions import can_edit_signbank
 
 STATUS = {"PENDING": "WACHT_OP_CONTROLE", "APPROVED": "GOEDGEKEURD", "REJECTED": "AFGEKEURD"}
-LABELS = dict(RecordingItem.VIDEO_REVIEW_CHOICES)
+# verwijderd stukje + waarom: zelfde statusnamen als bij voorbeeldzinnen.
+# LABELS = dict(RecordingItem.VIDEO_REVIEW_CHOICES)
+from .models import EtymologyVideoAttempt
+LABELS = {value: EtymologyVideoAttempt.ReviewStatus[key].label for key, value in STATUS.items()}
 
 
 def stamp(item):
@@ -46,9 +49,22 @@ def listing(request):
         items = items.filter(Q(gloss_id__icontains=q) | Q(signbank_entry__gloss__icontains=q)
             | Q(signbank_id__icontains=q) | Q(remarks__icontains=q) | Q(video_review_remarks__icontains=q)
             | Q(signbank_entry__mogelijke_vertaling__icontains=q))
+    # Bepaal de juiste tab en pagina bij een rechtstreekse link.
+    target = None
+    raw = request.GET.get("item", "")
+    if raw.isascii() and raw.isdigit() and len(raw) <= 18:
+        target = items.filter(pk=int(raw), new_video_status__in=STATUS.values()).first()
+        if target:
+            code = next(key for key, value in STATUS.items() if value == target.new_video_status)
     counts = dict(items.values("new_video_status").annotate(n=Count("pk")).values_list("new_video_status", "n"))
     selected = items.filter(new_video_status=STATUS[code]).order_by("pk" if code == "PENDING" else "-pk")
-    page = Paginator(selected, 25).get_page(request.GET.get("page"))
+    # verwijderd stukje + waarom: open de juiste pagina voor een gelinkte video.
+    #     page = Paginator(selected, 25).get_page(request.GET.get("page"))
+    number = request.GET.get("page")
+    if target:
+        before = {"pk__lt" if code == "PENDING" else "pk__gt": target.pk}
+        number = selected.filter(**before).count() // 25 + 1
+    page = Paginator(selected, 25).get_page(number)
     edit = can_edit_signbank(request.user)
     rows = []
     for item in page:
@@ -61,7 +77,10 @@ def listing(request):
             newVideoUrl=file.url if size else "", currentVideos=[dict(id=item.pk, text=old)] if old else [],
             currentTexts=[dict(id=item.pk, text=entry.mogelijke_vertaling)] if entry and entry.mogelijke_vertaling else [],
             recordingText=item.remarks, status=code, statusLabel=LABELS[STATUS[code]],
-            reviewRemarks=item.video_review_remarks, uploadedBy="", uploadedAt=None, recordingBy=item.recording_by,
+            # verwijderd stukje + waarom: gebruik de werkelijke indiengegevens in plaats van opnamegegevens.
+            #             reviewRemarks=item.video_review_remarks, uploadedBy="", uploadedAt=None, recordingBy=item.recording_by,
+            reviewRemarks=item.video_review_remarks, uploadedBy=item.video_uploaded_by,
+            uploadedAt=item.video_uploaded_at, recordingBy=item.recording_by,
             recordingDate=item.recording_date, labels=entry.labels if entry else "",
             signInfo=(f"Handvorm {entry.handvorm_begin or '—'} → {entry.handvorm_einde or '—'} · "
                       f"Locatie {entry.locatie_begin or '—'} → {entry.locatie_einde or '—'} · "

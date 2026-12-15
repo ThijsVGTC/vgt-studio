@@ -6,7 +6,20 @@ from .services.paired_content_types import ETYMOLOGY, EXAMPLE_SENTENCE
 from .models import PairedRecording
 
 
-def paired_rows(content):
+from .models import PairEditorialStatus
+from hashlib import sha256
+import json
+
+
+def editorial_revision(row):
+    # Dezelfde combinatie van notities mag geen status erven van een ander paar.
+    values = [[(note["id"], note["text"]) for note in row[field]] for field in ("videos", "texts")]
+    return sha256(json.dumps(values).encode()).hexdigest()
+
+
+# verwijderd stukje + waarom: voor statuswijzigingen alleen de gekozen gloss laden.
+# def paired_rows(content):
+def paired_rows(content, signbank_id=None):
     """Eén query voor de twee rollen. Alleen echt aanwezige paren worden getoond."""
     examples = content == EXAMPLE_SENTENCE
 # verwijderd stukje + waarom: dezelfde groepering wordt voor beide soorten paren gebruikt.
@@ -22,6 +35,9 @@ def paired_rows(content):
         # verwijderd stukje + waarom: rollen als SQL-parameters doorgeven.
         #             """
         #         ).fetchall()
+            # verwijderd stukje + waarom: beperk de controle tot dit gebaar.
+            #             ORDER BY g.annotation_idgloss, d.count, d.id
+            #             """, (content.video_role, content.text_role)
         notes = connection.execute(
             """
             SELECT
@@ -35,8 +51,9 @@ def paired_rows(content):
             FROM dictionary_definition d
             JOIN dictionary_gloss g ON g.id = d.gloss_id
             WHERE LOWER(TRIM(d.role)) IN (?, ?)
+            AND (? IS NULL OR d.gloss_id = ?)
             ORDER BY g.annotation_idgloss, d.count, d.id
-            """, (content.video_role, content.text_role)
+            """, (content.video_role, content.text_role, signbank_id, signbank_id)
         ).fetchall()
 
     # verwijderd stukje + waarom: voorbeeldzinnen delen geen statusrecords met etymologie.
@@ -50,6 +67,8 @@ def paired_rows(content):
         )
     }
 
+    editorial = {(s.signbank_id, s.pair_number): s for s in
+                 PairEditorialStatus.objects.filter(kind=content.key)} if examples else {}
     queued = set()
     if examples:
         queued = set(PairedRecording.objects.filter(kind=content.key, pair_number__isnull=False)
@@ -134,6 +153,11 @@ def paired_rows(content):
             if key not in queued and not group["published"]:
                 group["status"] = "ADDED" if complete else ""
                 group["status_label"] = "Pas toegevoegd" if complete else "Onvolledig"
+            group["editorial_revision"] = editorial_revision(group)
+            saved = editorial.get(key)
+            if saved and key not in queued and saved.revision == group["editorial_revision"]:
+                group["status"] = saved.status
+                group["status_label"] = saved.get_status_display()
         result.append(group)
 
     return result

@@ -114,7 +114,9 @@ def etymology_bulk_upload_file(request):
         #         )
         if re.search(r"-(?:ety|vbz)-", filename, re.I):
             return upload_error("Controleer het paarnummer in de bestandsnaam.")
-        return upload_gloss(uploaded, filename)
+        # verwijderd stukje + waarom: registreer ook bij gebaren wie de video indient.
+        #         return upload_gloss(uploaded, filename)
+        return upload_gloss(uploaded, filename, request.user.get_username())
 
     gloss = match.group("gloss").strip()
     raw_pair_number = match.group("pair_number")
@@ -381,7 +383,9 @@ def upload_example(request, filename, match):
                              pairNumber=job.pair_number, message="Voorbeeldzin staat klaar voor videocontrole."))
 
 
-def upload_gloss(uploaded, filename):
+# verwijderd stukje + waarom: indiener doorgeven aan de gedeelde controle.
+# def upload_gloss(uploaded, filename):
+def upload_gloss(uploaded, filename, username):
     """Gewoon gebaar uit de opnamelijst koppelen zonder een eerdere video te vervangen."""
     from .models import RecordingItem
     from .thumbnail_utils import generate_thumbnail_for_item
@@ -423,7 +427,12 @@ def upload_gloss(uploaded, filename):
                 fresh.recording_workflow_status = "TODO"
                 fresh.signbank_exported = False
                 fresh.video_review_remarks = ""
-                fresh.save(update_fields=["new_video", "new_video_status", "review_status",
+                fresh.video_uploaded_by = username
+                fresh.video_uploaded_at = timezone.now()
+                # verwijderd stukje + waarom: indiengegevens samen met de video opslaan.
+                #                 fresh.save(update_fields=["new_video", "new_video_status", "review_status",
+                fresh.save(update_fields=["video_uploaded_by", "video_uploaded_at",
+                    "new_video", "new_video_status", "review_status",
                     "recording_workflow_status", "signbank_exported", "video_review_remarks"])
             stored = None
     except Exception as exc:

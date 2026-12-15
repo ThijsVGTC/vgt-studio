@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Box, Stack, TextField, Typography } from "@mui/material";
 
 export function EtymologyVideoField({
+    previewOnly = false,
     defaultValue = "",
     resolveUrl,
     ...props
@@ -122,6 +123,7 @@ export function EtymologyVideoField({
 
     return (
         <Stack spacing={1}>
+            {/* verwijderd stukje + waarom: toon de URL alleen bij invoer.
             <TextField
                 {...props}
                 defaultValue={defaultValue}
@@ -130,6 +132,15 @@ export function EtymologyVideoField({
                     setPreviewValue(event.target.value)
                 }
             />
+            */}
+            {!previewOnly && <TextField
+                {...props}
+                defaultValue={defaultValue}
+                inputRef={input}
+                onChange={(event) =>
+                    setPreviewValue(event.target.value)
+                }
+            />}
 
             {loading && (
                 <Typography variant="body2" role="status">
@@ -151,11 +162,15 @@ export function EtymologyVideoField({
                 <Box
                     sx={{
                         width: "100%",
-                        maxWidth: 640,
+                        // verwijderd stukje + waarom: dezelfde videobreedte en maximale hoogte als voorbeeldzin.
+                        //                         maxWidth: 640,
+                        maxHeight: previewOnly ? 300 : 360,
                         aspectRatio: "16 / 9",
                         position: "relative",
                         overflow: "hidden",
-                        borderRadius: 2,
+                        // verwijderd stukje + waarom: dezelfde rechte hoeken als de MP4-speler.
+                        //                         borderRadius: 2,
+                        borderRadius: previewOnly ? 0 : 2,
                         bgcolor: "#000",
                     }}
                 >
