@@ -15,6 +15,15 @@ services:
       - ./sync_locks:/app/sync_locks
       - /var/www/vhosts/vlaamsegebarentaal.be/mov:/app/signbank-mov:rw
     environment:
+      # Nieuwe voorbeeldzinparen gaan na de testfase naar Caro.
+      EXAMPLE_TEST_MODE: "${EXAMPLE_TEST_MODE:-0}"
+      EXAMPLE_RECIPIENT: "caro.brosens@vgtc.be"
+      EXAMPLE_STUDIO_URL: "${EXAMPLE_STUDIO_URL:-https://studio.vlaamsegebarentaal.be}"
+      EXAMPLE_SMTP_HOST: "${EXAMPLE_SMTP_HOST:-}"
+      EXAMPLE_SMTP_PORT: "${EXAMPLE_SMTP_PORT:-587}"
+      EXAMPLE_SMTP_USER: "${EXAMPLE_SMTP_USER:-}"
+      EXAMPLE_SMTP_PASSWORD: "${EXAMPLE_SMTP_PASSWORD:-}"
+      EXAMPLE_FROM: "${EXAMPLE_FROM:-}"
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET}
       SIGNBANK_CRON_TOKEN: ${SIGNBANK_CRON_TOKEN}

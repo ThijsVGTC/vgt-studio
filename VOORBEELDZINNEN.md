@@ -162,3 +162,7 @@ python3 scripts/upload_signbank_archives.py --voorbeeldzinnen --apply
 Met --apply verwijdert het script de lokale archiefkopie pas na controle van grootte, MD5, Drive-ID en de ongewijzigde lokale inhoud. Het bewijs staat in mov/signbank-drive-backup.jsonl. Bij mislukte verificatie blijft de lokale kopie behouden voor een volgende poging. Zonder --apply worden geen video's geüpload of verwijderd.
 
 Vijf tests met tijdelijke bestanden en een gesimuleerde Drive zijn beschikbaar via `python3 -m unittest scripts.test_upload_signbank_archives`.
+
+## Ontvanger na de testfase
+
+De productieconfiguratie in compose.yaml geeft standaard EXAMPLE_TEST_MODE=0 door voor Caro Brosens (caro.brosens@vgtc.be). Een expliciete waarde 1 in de omgeving activeert de testmodus voor Thijs. De aparte testomgeving work/test.yaml blijft in testmodus. Stel voor echte bezorging de SMTP-variabelen uit de sectie over meldingen in en maak de webcontainer opnieuw aan.

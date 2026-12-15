@@ -404,3 +404,16 @@ class PairedTests(TestCase):
         result = self.client.get(reverse("gloss_review_data"), {"item": item.pk}).json()
         self.assertEqual(result["status"], "APPROVED")
         self.assertEqual(result["rows"][0]["id"], item.pk)
+
+    def test_production_example_recipient(self):
+        from django.core import mail
+        from .models import StudioNotification
+        from .services.example_notifications import notify_new
+        # Test uitsluitend met het tijdelijke geheugenpostvak van Django.
+        recipient = "caro.brosens@vgtc.be"
+        with self.settings(EXAMPLE_RECIPIENT=recipient, MAILERS={
+                "default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}):
+            notify_new(42, "TEST", 1)
+            notify_new(42, "TEST", 1)
+            self.assertEqual(StudioNotification.objects.get().recipient_email, recipient)
+            self.assertEqual([message.to for message in mail.outbox], [[recipient]])
