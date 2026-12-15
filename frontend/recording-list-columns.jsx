@@ -9,26 +9,50 @@ import {
   Typography,
 } from "@mui/material";
 
+// verwijderd stukje + waarom: de standaardvolgorde sluit aan bij de andere lijsten. Extra kolommen blijven beschikbaar.
+// export const RECORDING_COLUMNS = [
+//   { id: "gloss", label: "GLOSS", required: true, sort: "gloss" },
+//   { id: "oldVideo", label: "Oude video", required: true },
+//   { id: "id", label: "Signbank-ID", hidden: true, sort: "signbank_id" },
+//   { id: "handshape", label: "Handvorm", hidden: true },
+//   { id: "location", label: "Locatie", hidden: true },
+//   { id: "translation", label: "Mogelijke vertaling", hidden: true },
+//   { id: "variant", label: "Variant" },
+//   { id: "categories", label: "Categorieën", hidden: true },
+//   { id: "labels", label: "Labels", hidden: true },
+//   { id: "date", label: "Opnamedatum", sort: "recording_date" },
+//   { id: "person", label: "Wie opname?" },
+//   { id: "status", label: "Status", hidden: true },
+//   { id: "review", label: "Opnamestatus" },
+//   { id: "videoReview", label: "Videocontrole" },
+//   { id: "export", label: "Export naar Signbank" },
+//   { id: "newVideo", label: "Nieuwe video", hidden: true },
+//   { id: "remarks", label: "Opmerkingen", hidden: true },
+//   { id: "series", label: "Opnamereeksen", hidden: true },
+//   { id: "info", label: "Info Signbank" },
+//   { id: "dictionary", label: "WDB", hidden: true },
+//   { id: "action", label: "Actie", required: true },
+// ];
 export const RECORDING_COLUMNS = [
-  { id: "gloss", label: "GLOSS", required: true, sort: "gloss" },
-  { id: "oldVideo", label: "Oude video", required: true },
+  { id: "gloss", label: "Gloss", required: true, sort: "gloss" },
+  { id: "oldVideo", label: "Bestaande video", required: true },
   { id: "id", label: "Signbank-ID", hidden: true, sort: "signbank_id" },
   { id: "handshape", label: "Handvorm", hidden: true },
   { id: "location", label: "Locatie", hidden: true },
-  { id: "translation", label: "Mogelijke vertaling", hidden: true },
-  { id: "variant", label: "Variant" },
+  { id: "translation", label: "Mogelijke vertaling" },
+  { id: "person", label: "Wie opname?" },
+  { id: "date", label: "Opnamedatum", sort: "recording_date" },
+  { id: "review", label: "Opnamestatus" },
+  { id: "remarks", label: "Opmerkingen" },
+  { id: "variant", label: "Variant", hidden: true },
   { id: "categories", label: "Categorieën", hidden: true },
   { id: "labels", label: "Labels", hidden: true },
-  { id: "date", label: "Opnamedatum", sort: "recording_date" },
-  { id: "person", label: "Wie opname?" },
   { id: "status", label: "Status", hidden: true },
-  { id: "review", label: "Opnamestatus" },
-  { id: "videoReview", label: "Videocontrole" },
-  { id: "export", label: "Export naar Signbank" },
+  { id: "videoReview", label: "Videocontrole", hidden: true },
+  { id: "export", label: "Export naar Signbank", hidden: true },
   { id: "newVideo", label: "Nieuwe video", hidden: true },
-  { id: "remarks", label: "Opmerkingen", hidden: true },
   { id: "series", label: "Opnamereeksen", hidden: true },
-  { id: "info", label: "Info Signbank" },
+  { id: "info", label: "Info Signbank", hidden: true },
   { id: "dictionary", label: "WDB", hidden: true },
   { id: "action", label: "Actie", required: true },
 ];
@@ -91,6 +115,7 @@ export function RecordingCell({ row, column, onInfo }) {
             {row.gloss || "(zonder GLOSS)"}
           </Link>
 
+          <Typography variant="caption">Signbank-ID: {row.signbankId}</Typography>
           {row.hasSignbankEntry ? (
             <Tooltip
               title={
@@ -129,6 +154,7 @@ export function RecordingCell({ row, column, onInfo }) {
       if (!row.oldVideoUrl) return "–";
 
       return (
+        /* verwijderd stukje + waarom: video rechtstreeks afspelen zoals in de andere opnamelijsten.
         <Link
           href={row.oldVideoUrl}
           target="_blank"
@@ -147,6 +173,13 @@ export function RecordingCell({ row, column, onInfo }) {
             "Oude video bekijken"
           )}
         </Link>
+        */
+        <Stack spacing={0.5}>
+          <video controls playsInline preload="none" poster={row.thumbnailUrl || undefined}
+            src={row.oldVideoUrl} style={{ width: "100%", maxHeight: 180 }}
+            aria-label={`Bestaande video van ${row.gloss}`} />
+          <Link href={row.oldVideoUrl} target="_blank" rel="noopener noreferrer">Apart openen</Link>
+        </Stack>
       );
 
     case "id":

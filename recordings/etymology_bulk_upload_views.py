@@ -72,6 +72,7 @@ def etymology_bulk_upload_config(request):
             #             "submit": reverse("etymology_bulk_upload_file"),
             "submit": reverse("paired_bulk_file"),
             "examples": reverse("examples_record"),
+            "recordings": reverse("recording_list"),
             "recordingList": reverse("etymology_recording_list"),
         },
     })

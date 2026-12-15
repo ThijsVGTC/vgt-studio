@@ -1,7 +1,10 @@
+import { StudioStack as Stack } from "./recording-layout.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
     Alert, Box, Button, Chip, CircularProgress, Link,
-    MenuItem, Paper, Stack, Table, Checkbox,
+    // verwijderd stukje + waarom: gedeelde MUI 9-uitlijning.
+    //     MenuItem, Paper, Stack, Table, Checkbox,
+    MenuItem, Paper,  Table, Checkbox,
     TableBody, TableCell, TableContainer, TableHead,
     TableRow, TableSortLabel, TextField, Typography,
     Dialog, DialogTitle, DialogContent, DialogActions,
@@ -446,7 +449,7 @@ export function EtymologyList({ dataUrl, listUrl, examples = false }) {
                 </Typography>
             </Stack>
 
-            <Paper component="form" variant="outlined"
+            <Paper className="studio-filters" component="form" variant="outlined"
                    onSubmit={applyFilters} sx={{ p: 1.5 }}>
                 <Stack direction="row" useFlexGap flexWrap="wrap"
                        spacing={1} alignItems="center">
@@ -785,7 +788,9 @@ export function EtymologyList({ dataUrl, listUrl, examples = false }) {
                         <Dialog
                 open={Boolean(editingRow)}
                 onClose={closeEditor}
-                disableEscapeKeyDown={editBusy}
+                // verwijderd stukje + waarom: de sluitfunctie controleert zelf of opslaan bezig is.
+                //                 disableEscapeKeyDown={editBusy}
+
                 fullWidth
                 maxWidth="md"
             >
@@ -828,7 +833,9 @@ export function EtymologyList({ dataUrl, listUrl, examples = false }) {
                             url={editingRow.edit_url}
                             pairNumber={editingRow.pair_number}
                             allowCreate={false}
-                            allowDelete={false}
+                            // verwijderd stukje + waarom: in beide lijstvensters mag een bewerker het geselecteerde paar verwijderen.
+                            //                             allowDelete={false}
+                            allowDelete
                             onBusyChange={setEditBusy}
                             onChanged={() => setEditChanged(true)}
                             disabled={editBusy}

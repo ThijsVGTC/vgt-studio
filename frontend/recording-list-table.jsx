@@ -60,7 +60,9 @@ export function RecordingListTable({
 
 const fixedWidths = {
   gloss: compact ? 130 : 260,
-  oldVideo: compact ? 100 : 156,
+  // verwijderd stukje + waarom: ruimte voor afspelen.
+  //   oldVideo: compact ? 100 : 156,
+  oldVideo: compact ? 200 : 256,
   action: compact ? 92 : 120,
 };
 
@@ -69,7 +71,9 @@ function columnWidth(column) {
 }
 
 function pinnedStyle(column, header = false) {
-  if (!column.required) return {};
+  // verwijderd stukje + waarom: op kleine schermen moeten ook de middelste kolommen bereikbaar blijven.
+  //   if (!column.required) return {};
+  if (!column.required || compact) return {};
 
   return {
     position: "sticky",
@@ -82,7 +86,9 @@ function pinnedStyle(column, header = false) {
     right: column.id === "action" ? 0 : undefined,
     zIndex: header ? 4 : 2,
     bgcolor: header
-      ? "primary.main"
+      // verwijderd stukje + waarom: gebruik de neutrale tabelkop.
+      //       ? "primary.main"
+      ? "background.paper"
       : "background.paper",
     boxShadow:
       column.id === "oldVideo"
@@ -321,8 +327,11 @@ function pinnedStyle(column, header = false) {
                       : false
                   }
                   sx={{
-                    bgcolor: "primary.main",
-                    color: "primary.contrastText",
+                    // verwijderd stukje + waarom: dezelfde tabelkop als de andere opnamelijsten.
+                    //                     bgcolor: "primary.main",
+                    //                     color: "primary.contrastText",
+                    bgcolor: "background.paper",
+                    color: "text.primary",
                     fontWeight: 700,
                     whiteSpace: "nowrap",
                     ...pinnedStyle(column, true),

@@ -1,9 +1,12 @@
+import { StudioStack as Stack } from "./recording-layout.jsx";
 import React, { useState } from "react";
 import {
   Button,
   MenuItem,
   Paper,
-  Stack,
+  // verwijderd stukje + waarom: gedeelde MUI 9-uitlijning.
+  //   Stack,
+
   TextField,
   Typography,
 } from "@mui/material";
@@ -95,6 +98,7 @@ export function RecordingListActions({
 
   return (
     <Stack spacing={2}>
+      {/* verwijderd stukje + waarom: de selectieacties horen bij de reeks.
       <Stack
         direction="row"
         useFlexGap
@@ -121,6 +125,8 @@ export function RecordingListActions({
           Selectie wissen
         </Button>
       </Stack>
+      */}
+
 
       <Paper
         component="form"
@@ -129,12 +135,14 @@ export function RecordingListActions({
         onSubmit={(event) => submit(event, seriesItems.length)}
         variant="outlined"
         aria-label="Opnamereeks starten"
-        sx={{
-            p: 1.25,
-            borderRadius: 2,
-            alignSelf: "flex-start",
-            maxWidth: "100%",
-        }}
+        // verwijderd stukje + waarom: de reeks beslaat de volledige breedte.
+        //         sx={{
+        //             p: 1.25,
+        //             borderRadius: 2,
+        //             alignSelf: "flex-start",
+        //             maxWidth: "100%",
+        //         }}
+        sx={{ p: 2 }}
       >
         <Hidden name="csrfmiddlewaretoken" value={data.csrfToken} />
 
@@ -151,6 +159,7 @@ export function RecordingListActions({
         <Hidden name="sort" value={data.sort} />
         <Hidden name="direction" value={data.direction} />
 
+        {/* verwijderd stukje + waarom: zelfde titel en volgorde als etymologie en voorbeeldzin.
         <Stack
             direction="row"
             useFlexGap
@@ -161,6 +170,9 @@ export function RecordingListActions({
           <Typography component="h2" variant="subtitle2" fontWeight={700}>
             Opnamereeks
           </Typography>
+        */}
+        <Stack spacing={1.5}>
+          <Typography component="h2" variant="h6" fontWeight={700}>Opnamereeks Gebaar</Typography>
 
           <Stack
             direction="row"
@@ -213,6 +225,12 @@ export function RecordingListActions({
 
             <Button href={data.urls.seriesList}>
               Bestaande opnamereeksen
+            </Button>
+            <Button type="button" disabled={busy || !selectedCount} onClick={onClearSelection}>
+              Selectie wissen ({selectedCount})
+            </Button>
+            <Button type="button" disabled={busy || !data.filteredCount} onClick={onSelectAll}>
+              Alles selecteren ({data.filteredCount})
             </Button>
           </Stack>
         </Stack>

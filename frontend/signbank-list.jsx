@@ -343,7 +343,9 @@ export function SignbankListControls({ data, listUrl, totalCount, highContrast }
             </Stack>
 
             <Paper component="form" variant="outlined" onSubmit={applyFilters}
-                   className="signbank-filter-form">
+                   // verwijderd stukje + waarom: dezelfde veldhoogte bij zoeken, filteren en sorteren.
+                   //                    className="signbank-filter-form">
+                   className="signbank-filter-form studio-filters">
                 <Stack direction="row" sx={{
                     alignItems: "center", flexWrap: "wrap", gap: 0.75,
                 }}>

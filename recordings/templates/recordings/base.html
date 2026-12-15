@@ -7,7 +7,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}VGT-Studio{% endblock %}</title>
+    {% comment %}verwijderd stukje + waarom: vernieuw het stijlblad met de gedeelde invoerhoogte.
     <link rel="stylesheet" href="{% static 'recordings/css/style.css' %}">
+    {% endcomment %}
+    <link rel="stylesheet" href="{% static 'recordings/css/style.css' %}?v=filters-4">
     <script>
         document.documentElement.classList.add("studio-js");
     </script>
@@ -133,9 +136,15 @@
         src="{% static 'recordings/js/studio-header.js' %}?v=paired-2"
     ></script>
     {% endcomment %}
+    {% comment %}verwijderd stukje + waarom: laad de gezamenlijke controledialoog.
     <script
         type="module"
         src="{% static 'recordings/js/studio-header.js' %}?v=paired-3"
+    ></script>
+    {% endcomment %}
+    <script
+        type="module"
+        src="{% static 'recordings/js/studio-header.js' %}?v=paired-4"
     ></script>
     {% endif %}
     {% endblock %}

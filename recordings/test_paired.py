@@ -298,3 +298,58 @@ class PairedTests(TestCase):
         self.assertEqual(data["status"], "ONDERBROKEN")
         self.assertEqual(self.client.post(data["urls"]["resume"]).json()["redirectUrl"], second)
         self.assertEqual(self.client.post(data["urls"]["restart"]).json()["redirectUrl"], result["redirectUrl"])
+
+    @patch("recordings.etymology_pair_views.call_command")
+    @patch("recordings.etymology_pair_views.get_signbank_identity", return_value=SimpleNamespace(signbank_id=5))
+    def test_delete_is_scoped_and_versioned(self, identity, sync):
+        pk = self.post("plan", signbank_id=42, text="Mijn zin.")["id"]
+        self.submit(pk, 1)
+        self.post("approve", id=pk, version=2)
+        with sqlite3.connect(os.environ["SIGNBANK_DB_PATH"]) as conn:
+            conn.execute("INSERT INTO dictionary_definition VALUES(NULL,42,'etymology_text','Herkomst',1,1)")
+        detail = self.client.get(reverse("paired_detail", args=[42])).json()
+        url = detail["deleteUrl"]
+        params = dict(pair_number=1, expected_revision="oud")
+        self.assertEqual(self.client.post(url, params).status_code, 400)
+        params["expected_revision"] = self.pairs()[0]["revision"]
+        result = self.client.post(url, params)
+        self.assertEqual(result.status_code, 200, result.content)
+        self.assertEqual(self.pairs(), [])
+        ety, = self.client.get(reverse("signbank_etymology_pairs", args=[42])).json()["pairs"]
+        params["expected_revision"] = ety["revision"]
+        result = self.client.post(reverse("signbank_delete_etymology_pair", args=[42]), params)
+        self.assertEqual(result.status_code, 200, result.content)
+        self.assertEqual(self.client.get(reverse("signbank_etymology_pairs", args=[42])).json()["pairs"], [])
+
+    def test_gloss_queue(self):
+        from .models import RecordingItem
+        self.enterContext(self.settings(MEDIA_ROOT=Path(os.environ["SIGNBANK_DB_PATH"]).parent / "media"))
+        for number in [42, 43]:
+            RecordingItem.objects.create(signbank_id=number, gloss_id="TEST", signbank_entry=SignbankEntry.objects.first() if number == 42 else None,
+                new_video=SimpleUploadedFile(f"{number}.mp4", b"fixture"), new_video_status="WACHT_OP_CONTROLE")
+        url = reverse("gloss_review_data")
+        first, second = self.client.get(url).json()["rows"]
+        self.assertEqual(self.client.post(first["approveUrl"], {}).status_code, 409)
+        self.assertTrue(self.client.post(first["approveUrl"], dict(expected_updated_at=first["updatedAt"])).json()["ok"])
+        self.assertEqual(self.client.get(url).json()["rows"], [second])
+        params = dict(expected_updated_at=second["updatedAt"], remarks="Herneem.")
+        self.assertTrue(self.client.post(second["rejectUrl"], params).json()["ok"])
+        self.assertEqual(self.client.get(url).json()["rows"], [])
+        rejected, = self.client.get(url, {"status": "REJECTED"}).json()["rows"]
+        self.assertTrue(self.client.post(rejected["reopenUrl"], dict(expected_updated_at=rejected["updatedAt"])).json()["ok"])
+        self.assertEqual(self.client.get(url).json()["rows"][0]["id"], second["id"])
+
+    def test_review_mount(self):
+        self.assertContains(self.client.get(reverse("video_review_overview")), 'id="gloss-review-root"')
+
+    @patch("recordings.etymology_pair_views.get_signbank_identity", return_value=SimpleNamespace(signbank_id=5))
+    def test_open_recording_blocks_removal(self, identity):
+        pk = self.post("plan", signbank_id=42, text="Mijn zin.")["id"]
+        self.submit(pk, 1)
+        self.post("approve", id=pk, version=2)
+        pair, = self.pairs()
+        self.post("plan", signbank_id=42, text="Mijn zin.", pair_number=1, revision=pair["revision"])
+        url = self.client.get(reverse("paired_detail", args=[42])).json()["deleteUrl"]
+        response = self.client.post(url, dict(pair_number=1, expected_revision=pair["revision"]))
+        self.assertContains(response, "opname", status_code=400)
+        self.assertEqual(self.pairs(), [pair])

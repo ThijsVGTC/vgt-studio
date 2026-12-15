@@ -217,60 +217,62 @@ def bulk_video_upload(request):
 
 @login_required
 def video_review_overview(request):
-    selected_status = request.GET.get(
-        "status",
-        ""
-    ).strip()
-
-    items = (
-        RecordingItem.objects
-        .filter(
-            Q(new_video__isnull=False) & ~Q(new_video="")
-            |
-            Q(rejected_video__isnull=False) & ~Q(rejected_video="")
-        )
-        .order_by("-id")
-    )
-
-    if selected_status:
-        items = items.filter(
-            new_video_status=selected_status
-        )
-
-    waiting_count = RecordingItem.objects.filter(
-        new_video_status="WACHT_OP_CONTROLE"
-    ).count()
-
-    approved_count = RecordingItem.objects.filter(
-        new_video_status="GOEDGEKEURD"
-    ).count()
-
-    rejected_count = RecordingItem.objects.filter(
-        new_video_status="AFGEKEURD"
-    ).count()
-
-    total_count = (
-        RecordingItem.objects
-        .filter(
-            Q(new_video__isnull=False) & ~Q(new_video="")
-            |
-            Q(rejected_video__isnull=False) & ~Q(rejected_video="")
-        )
-        .count()
-    )
-
-    return render(
-        request,
-        "recordings/video_review_overview.html",
-        {
-            "items": items,
-            "selected_status": selected_status,
-            "waiting_count": waiting_count,
-            "approved_count": approved_count,
-            "rejected_count": rejected_count,
-            "total_count": total_count,
-        },
-    )
+    # verwijderd stukje + waarom: React haalt de gefilterde lijst per pagina op.
+    #     selected_status = request.GET.get(
+    #         "status",
+    #         ""
+    #     ).strip()
+    #
+    #     items = (
+    #         RecordingItem.objects
+    #         .filter(
+    #             Q(new_video__isnull=False) & ~Q(new_video="")
+    #             |
+    #             Q(rejected_video__isnull=False) & ~Q(rejected_video="")
+    #         )
+    #         .order_by("-id")
+    #     )
+    #
+    #     if selected_status:
+    #         items = items.filter(
+    #             new_video_status=selected_status
+    #         )
+    #
+    #     waiting_count = RecordingItem.objects.filter(
+    #         new_video_status="WACHT_OP_CONTROLE"
+    #     ).count()
+    #
+    #     approved_count = RecordingItem.objects.filter(
+    #         new_video_status="GOEDGEKEURD"
+    #     ).count()
+    #
+    #     rejected_count = RecordingItem.objects.filter(
+    #         new_video_status="AFGEKEURD"
+    #     ).count()
+    #
+    #     total_count = (
+    #         RecordingItem.objects
+    #         .filter(
+    #             Q(new_video__isnull=False) & ~Q(new_video="")
+    #             |
+    #             Q(rejected_video__isnull=False) & ~Q(rejected_video="")
+    #         )
+    #         .count()
+    #     )
+    #
+    #     return render(
+    #         request,
+    #         "recordings/video_review_overview.html",
+    #         {
+    #             "items": items,
+    #             "selected_status": selected_status,
+    #             "waiting_count": waiting_count,
+    #             "approved_count": approved_count,
+    #             "rejected_count": rejected_count,
+    #             "total_count": total_count,
+    #         },
+    #     )
+    return render(request, "recordings/video_review_overview.html")
 
 @login_required
 def video_review_item(

@@ -259,6 +259,7 @@ def details(request, signbank_id):
             attach_previews(pair)
         get_object_or_404(SignbankEntry.objects.only("pk"), signbank_id=signbank_id)
         return JsonResponse({
+            "deleteUrl": reverse("examples_delete", args=[signbank_id]),
             "saveUrl": reverse("examples_save", args=[signbank_id]), "signbankId": signbank_id,
             # verwijderd stukje + waarom: ook lokaal opgeslagen videos afspelen.
             #             "success": True, "pairs": get_pairs(workflow.content, signbank_id),

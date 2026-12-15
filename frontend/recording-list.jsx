@@ -12,14 +12,18 @@ import {
   Typography,
 } from "@mui/material";
 
-import { ThemeProvider } from "@mui/material/styles";
-
-import { recordingThemes } from "./recording-theme.js";
+// verwijderd stukje + waarom: het Studio-thema geldt voortaan voor alle drie de opnametabs.
+// import { ThemeProvider } from "@mui/material/styles";
+//
+// import { recordingThemes } from "./recording-theme.js";
+import { RecordingHeading } from "./recording-layout.jsx";
 import { RecordingListFilters } from "./recording-list-filters.jsx";
 import { RecordingListActions } from "./recording-list-actions.jsx";
 import { RecordingListTable } from "./recording-list-table.jsx";
 
-const formatNumber = new Intl.NumberFormat("nl-BE");
+// verwijderd stukje + waarom: de gedeelde titel formatteert de aantallen.
+// const formatNumber = new Intl.NumberFormat("nl-BE");
+
 
 async function fetchPage(dataUrl, search, page, signal) {
   const url = new URL(dataUrl, window.location.origin);
@@ -354,6 +358,7 @@ function RecordingListContent({ dataUrl }) {
 
   return (
     <Stack spacing={2} sx={{ minWidth: 0 }}>
+      {/* verwijderd stukje + waarom: import en synchronisatie staan nu bij de aanvullende acties onder de reeks.
       <Stack
         direction="row"
         useFlexGap
@@ -403,6 +408,8 @@ function RecordingListContent({ dataUrl }) {
         </Button>
         </Stack>
       </Stack>
+      */}
+      <RecordingHeading data={data} kind="Gebaar" />
 
       {loading && (
         <Typography role="status">
@@ -440,6 +447,13 @@ function RecordingListContent({ dataUrl }) {
         )}
         onClearSelection={() => setSelectedIds(new Set())}
       />
+
+      <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} sx={{ alignItems: "center" }}>
+        <Button href={data.urls.bulkVideoUpload} variant="outlined">Gebaarvideo’s uploaden</Button>
+        <Button href={data.urls.importUrls}>URL-lijst importeren</Button>
+        <Button href={data.urls.importGoogleSheet}>Google Sheet koppelen</Button>
+        <Button href={data.urls.syncGoogleSheet}>Google Sheet synchroniseren</Button>
+      </Stack>
 
       <RecordingListTable
         data={data}
@@ -498,15 +512,19 @@ function RecordingListContent({ dataUrl }) {
   );
 }
 
-export function RecordingList({
-  dataUrl,
-  mode = "light",
-}) {
-  return (
-    <ThemeProvider
-      theme={recordingThemes[mode] || recordingThemes.light}
-    >
-      <RecordingListContent dataUrl={dataUrl} />
-    </ThemeProvider>
-  );
+// verwijderd stukje + waarom: de buitenste ThemeProvider levert ook leesmodus en donkere modus.
+// export function RecordingList({
+//   dataUrl,
+//   mode = "light",
+// }) {
+//   return (
+//     <ThemeProvider
+//       theme={recordingThemes[mode] || recordingThemes.light}
+//     >
+//       <RecordingListContent dataUrl={dataUrl} />
+//     </ThemeProvider>
+//   );
+// }
+export function RecordingList({ dataUrl }) {
+  return <RecordingListContent dataUrl={dataUrl} />;
 }

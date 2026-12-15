@@ -1,7 +1,10 @@
+import { StudioStack as Stack } from "./recording-layout.jsx";
 import React, { useRef, useState } from "react";
 import { Checkbox, FormControlLabel } from "@mui/material";
 import {
-    Alert, Button, CircularProgress, Stack, TextField,
+    // verwijderd stukje + waarom: gedeelde MUI 9-uitlijning.
+    //     Alert, Button, CircularProgress, Stack, TextField,
+    Alert, Button, CircularProgress,  TextField,
 } from "@mui/material";
 
 export function EtymologyVideoReviewActions({
@@ -124,7 +127,9 @@ export function EtymologyVideoReviewActions({
                 value={remarks}
                 inputRef={remarksInput}
                 disabled={working || blocked}
-                inputProps={{ maxLength: 5000 }}
+                // verwijderd stukje + waarom: MUI 9 gebruikt slotProps.
+                //                 inputProps={{ maxLength: 5000 }}
+                slotProps={{ htmlInput: { maxLength: 5000 } }}
                 error={needsRemarks && !remarks.trim()}
                 helperText={
                     needsRemarks && !remarks.trim()

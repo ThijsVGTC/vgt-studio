@@ -113,3 +113,11 @@ git push -u origin feature/voorbeeldzinnen-react
 - recordings/services/paired_content_pairs.py bewaart de ongebruikte functie delete_pair in commentaar. De functies voor etymologie met actieve aanroepers blijven behouden.
 - De controle op ongebruikte code is beperkt tot de aangepaste werkstroom en de betrokken etymologiemodules. Dynamisch aangeroepen Django-code elders in Studio is ongemoeid gelaten.
 - De map wijzigingen bevat leesbare bestanden. Alleen de toevoegingen in studio/settings.py staan als patch om de bestaande toegangsgegevens buiten deze map te houden. De Git-bundle bevat de volledige wijzigingen.
+
+## Update van 15 december – gedeelde schermen
+
+- frontend/etymology-bulk-upload.jsx en recordings/etymology_bulk_upload_views.py gebruiken één knop Opnames. Kies daarna Gebaar, Etymologie of Voorbeeldzin.
+- frontend/recording-layout.jsx deelt de titel, tellers en statustabs. De onderdelen in frontend/recording-list*.jsx behouden de specifieke gebaarfilters, kolommen en reeksacties. De klasse studio-filters in recordings/static/recordings/css/style.css lijnt invoervelden, keuzelijsten en knoppen uit op Signbank, Opnames en Videocontrole.
+- frontend/etymology-video-review.jsx en recordings/gloss_review.py gebruiken één controlevenster voor de drie soorten. Zoek eerst en klik op Videocontrole starten. Na goed- of afkeuring opent de volgende beschikbare video binnen dezelfde zoekopdracht. Ontbrekende bestanden worden overgeslagen. Sluit het venster om te stoppen.
+- Kies in Signbank bij de juiste rij Bewerken en daarna Paar verwijderen. frontend/example-pairs.jsx en frontend/etymology-list.jsx vragen bevestiging via hun paar-editor. recordings/etymology_pair_views.py en recordings/services/paired_content_pairs.py controleren rechten, openstaande opnames, koppeling en versie. De tekst en videokoppeling van het geselecteerde paar verdwijnen. Lokale video’s gaan naar het archief. Een externe Vimeo-video blijft op Vimeo staan.
+- recordings/test_paired.py controleert ook verouderde beslissingen, doorstroming, heropening en het verwijderen van paren met hetzelfde nummer. De test gebruikt afzonderlijke tijdelijke gegevens.

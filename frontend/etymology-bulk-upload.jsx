@@ -436,10 +436,13 @@ export function EtymologyBulkUpload({ dataUrl }) {
                     Etymologieopnames
                 </Button>
                 */}
+                {/* verwijderd stukje + waarom: één link opent de drie opnametabs.
                 <Stack direction="row" useFlexGap flexWrap="wrap">
                     <Button disabled={running} href={config.urls.recordingList}>Opnames etymologie</Button>
                     <Button disabled={running} href={config.urls.examples}>Opnames voorbeeldzin</Button>
                 </Stack>
+                */}
+                <Button disabled={running} href={config.urls.recordings} variant="outlined">Opnames</Button>
             </Stack>
 
             <Alert severity="info">

@@ -1,9 +1,12 @@
+import { StudioStack as Stack } from "./recording-layout.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { EtymologyVideoReviewActions } from "./etymology-video-review-actions.jsx";
 import {
     Alert, Box, Button, Chip, CircularProgress, Dialog,
     DialogActions, DialogContent, DialogTitle, Link,
-    Pagination, Paper, Stack, Tab, Table, TableBody,
+    // verwijderd stukje + waarom: gedeelde MUI 9-uitlijning.
+    //     Pagination, Paper, Stack, Tab, Table, TableBody,
+    Pagination, Paper,  Tab, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow,
     Tabs, TextField, Typography,
 } from "@mui/material";
@@ -66,7 +69,28 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
         setRetry((value) => value + 1);
     }
 
-    async function handleReviewed(result) {
+    // verwijderd stukje + waarom: ook vanuit een andere statustab de eerste wachtende video kunnen openen.
+    //     async function handleReviewed(result) {
+    // Start en vervolg gebruiken dezelfde actuele wachtlijst met de actieve zoekterm.
+    async function reopen(row) {
+        if (reviewBusyRef.current || !row.reopenUrl) return;
+        changeReviewBusy(true);
+        try {
+            const response = await fetch(row.reopenUrl, {
+                method: "POST", headers: { "X-CSRFToken": data.csrfToken },
+                body: new URLSearchParams({ expected_updated_at: row.updatedAt }),
+            });
+            const result = await response.json();
+            if (!response.ok || !result.ok) throw new Error(result.error || "Heropenen mislukt.");
+            await handleReviewed(result);
+        } catch (failure) {
+            setError(failure.message);
+        } finally {
+            changeReviewBusy(false);
+        }
+    }
+
+    async function handleReviewed(result, starting = false) {
         setNotice(result.message || "Beoordeling opgeslagen.");
         setWarning(result.warning || "");
         setReviewRow(null);
@@ -86,29 +110,61 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                 target.searchParams.delete("q");
             }
 
-            const response = await fetch(target.href, {
-                credentials: "same-origin",
-                cache: "no-store",
-                headers: { Accept: "application/json" },
-            });
+            // verwijderd stukje + waarom: zoek ook op volgende pagina’s als bestanden ontbreken.
+            //             const response = await fetch(target.href, {
+            //                 credentials: "same-origin",
+            //                 cache: "no-store",
+            //                 headers: { Accept: "application/json" },
+            //             });
+            //
+            //             if (
+            //                 !response.ok ||
+            //                 response.redirected ||
+            //                 !response.headers.get("content-type")
+            //                     ?.includes("application/json")
+            //             ) {
+            //                 throw new Error("Volgende video ophalen mislukt.");
+            //             }
+            //
+            //             const next = await response.json();
+            //
+            //             if (
+            //                 !Array.isArray(next.rows) ||
+            //                 next.status !== "PENDING" ||
+            //                 next.rows.some((row) => row.status !== "PENDING")
+            //             ) {
+            //                 throw new Error("Onvolledige wachtlijst ontvangen.");
+            //             }
+            let next;
+            for (;;) {
+                const response = await fetch(target.href, {
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { Accept: "application/json" },
+                });
 
-            if (
-                !response.ok ||
-                response.redirected ||
-                !response.headers.get("content-type")
-                    ?.includes("application/json")
-            ) {
-                throw new Error("Volgende video ophalen mislukt.");
-            }
+                if (
+                    !response.ok ||
+                    response.redirected ||
+                    !response.headers.get("content-type")
+                        ?.includes("application/json")
+                ) {
+                    throw new Error("Volgende video ophalen mislukt.");
+                }
 
-            const next = await response.json();
+                next = await response.json();
 
-            if (
-                !Array.isArray(next.rows) ||
-                next.status !== "PENDING" ||
-                next.rows.some((row) => row.status !== "PENDING")
-            ) {
-                throw new Error("Onvolledige wachtlijst ontvangen.");
+                if (
+                    !Array.isArray(next.rows) ||
+                    next.status !== "PENDING" ||
+                    next.rows.some((row) => row.status !== "PENDING")
+                ) {
+                    throw new Error("Onvolledige wachtlijst ontvangen.");
+                }
+                if (next.rows.some(row => row.canApprove || row.canReject)
+                    || !Number.isInteger(next.page) || !(next.page < next.pageCount)
+                    || next.page !== Number(target.searchParams.get("page"))) break;
+                target.searchParams.set("page", String(next.page + 1));
             }
 
             const pageUrl = new URL(listUrl, window.location.href);
@@ -122,7 +178,13 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
 
             setData(next);
             setQueueStale(false);
-            setReviewRow(next.rows[0] || null);
+            // verwijderd stukje + waarom: ontbrekende videobestanden mogen de volgende controle niet blokkeren.
+            //             setReviewRow(next.rows[0] || null);
+            const first = next.rows.find(row => row.canApprove || row.canReject);
+            setReviewRow(first || null);
+            if (!first && next.rows.length) {
+                setWarning("De video's op deze pagina kunnen niet worden beoordeeld. Controleer de bestanden en koppelingen.");
+            }
 
             if (next.rows.length === 0) {
                 setNotice(
@@ -132,8 +194,11 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
             }
         } catch {
             setError(
-                "De beoordeling is opgeslagen, maar de volgende video " +
-                "kon niet worden opgehaald. Klik op Vernieuwen."
+                // verwijderd stukje + waarom: bij starten is nog geen beoordeling opgeslagen.
+                //                 "De beoordeling is opgeslagen, maar de volgende video " +
+                //                 "kon niet worden opgehaald. Klik op Vernieuwen."
+                starting ? "Wachtlijst laden mislukt. Klik op Vernieuwen." :
+                    "De beoordeling is opgeslagen. Klik op Vernieuwen voor de volgende video."
             );
         } finally {
             setLoading(false);
@@ -249,6 +314,8 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
         );
     }
 
+    const kind = data.glossReview ? "Gebaar" : data.examples ? "Voorbeeldzin" : "Etymologie";
+    const pending = data.tabs.find(tab => tab.value === "PENDING")?.count || 0;
     return (
         <Stack spacing={2}>
             <Stack direction="row" spacing={1}
@@ -260,15 +327,28 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                     {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     Videocontrole Etymologie
                     */}
+                    {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                     Videocontrole {data.examples ? "Voorbeeldzin" : "Etymologie"}
+                    */}
+                    Videocontrole {kind}
                 </Typography>
 
+                {/* verwijderd stukje + waarom: laat de nieuwe startknop op kleine schermen doorlopen.
                 <Stack direction="row" spacing={1}
+                       alignItems="center">
+                    <Typography variant="body2">
+                */}
+                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap"
                        alignItems="center">
                     <Typography variant="body2">
                         {data.filteredCount} video’s
                     </Typography>
 
+                    {data.canReview && <Button variant="contained" disableElevation
+                        disabled={loading || reviewBusy || !pending}
+                        onClick={() => handleReviewed({ message: "Videocontrole gestart." }, true)}>
+                        Videocontrole starten ({pending})
+                    </Button>}
                     <Button
                         disabled={loading || reviewBusy}
                         onClick={refreshList}
@@ -280,7 +360,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                         {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                         Etymologieopnames
                         */}
+                        {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                         {data.examples ? "Voorbeeldzinopnames" : "Etymologieopnames"}
+                        */}
+                        Opnames
                     </Button>
                 </Stack>
             </Stack>
@@ -313,7 +396,7 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                 </Tabs>
             </Paper>
 
-            <Paper component="form" variant="outlined"
+            <Paper className="studio-filters" component="form" variant="outlined"
                    onSubmit={search} sx={{ p: 1.5 }}>
                 <Stack direction="row" spacing={1}
                        useFlexGap flexWrap="wrap"
@@ -357,10 +440,19 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                        sx={{ minWidth: 950 }}>
                     <TableHead>
                         <TableRow>
+                            {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                             <TableCell>Gloss / paar</TableCell>
+                            */}
+                            <TableCell>{data.glossReview ? "Gloss" : "Gloss / paar"}</TableCell>
                             <TableCell>Status</TableCell>
+                            {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                             <TableCell>Ingediend door</TableCell>
+                            */}
+                            <TableCell>{data.glossReview ? "Wie opname?" : "Ingediend door"}</TableCell>
+                            {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                             <TableCell>Ingediend op</TableCell>
+                            */}
+                            <TableCell>{data.glossReview ? "Opnamedatum" : "Ingediend op"}</TableCell>
                             <TableCell>Controleopmerking</TableCell>
                             <TableCell>Actie</TableCell>
                         </TableRow>
@@ -386,7 +478,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                         </Typography>
 
                                         <Typography variant="caption">
+                                            {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                                             Paar: {row.pairNumber}
+                                            */}
+                                            {!data.glossReview && `Paar: ${row.pairNumber}`}
                                         </Typography>
 
                                         {row.sourceConflict && (
@@ -410,15 +505,22 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                 </TableCell>
 
                                 <TableCell>
+                                    {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                                     {row.uploadedBy || "—"}
+                                    */}
+                                    {row.recordingBy || row.uploadedBy || "—"}
                                 </TableCell>
 
                                 <TableCell sx={{
                                     whiteSpace: "nowrap",
                                 }}>
+                                    {/* verwijderd stukje + waarom: de oude gebarenregistratie bewaart geen uploadtijd.
                                     {dateFormat.format(
                                         new Date(row.uploadedAt)
                                     )}
+                                    */}
+                                    {row.uploadedAt ? dateFormat.format(new Date(row.uploadedAt))
+                                        : row.recordingDate || "—"}
                                 </TableCell>
 
                                 <TableCell sx={{
@@ -442,6 +544,8 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                     >
                                         Bekijken
                                     </Button>
+                                    {row.reopenUrl && <Button disabled={loading || reviewBusy}
+                                        onClick={() => reopen(row)}>Heropenen</Button>}
                                 </TableCell>
                             </TableRow>
                         ))}
@@ -475,7 +579,9 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
             <Dialog
                 open={Boolean(reviewRow)}
                 onClose={closeReview}
-                disableEscapeKeyDown={reviewBusy}
+                // verwijderd stukje + waarom: de sluitfunctie controleert zelf of opslaan bezig is.
+                //                 disableEscapeKeyDown={reviewBusy}
+
                 fullWidth
                 maxWidth="lg"
             >
@@ -483,8 +589,14 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                     {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     {reviewRow?.gloss || "Etymologie"}
                     */}
+                    {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                     {reviewRow?.gloss || (data.examples ? "Voorbeeldzin" : "Etymologie")}
+                    */}
+                    {reviewRow?.gloss || kind}
+                    {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                     {" — paar "}{reviewRow?.pairNumber}
+                    */}
+                    {!data.glossReview && ` — paar ${reviewRow?.pairNumber}`}
                 </DialogTitle>
 
                 <DialogContent key={reviewRow?.id} dividers>
@@ -498,6 +610,13 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                 />
                             </Box>
 
+                            {data.glossReview && <Stack spacing={1}>
+                                {reviewRow.detailUrl && <Link href={reviewRow.detailUrl} target="_blank" rel="noopener">
+                                    Gebaar bekijken en bewerken in Signbank
+                                </Link>}
+                                {reviewRow.labels && <Typography>{reviewRow.labels}</Typography>}
+                                {reviewRow.signInfo && <Typography>{reviewRow.signInfo}</Typography>}
+                            </Stack>}
                             {reviewRow.sourceConflict && (
                                 <Alert severity="warning">
                                     {reviewRow.sourceConflict}
@@ -552,7 +671,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                                                 video.text.trim()
                                             )
                                             .map((video) => (
+                                                /* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                                                 data.examples ? <ExampleVideo key={video.id} video={video} /> : <EtymologyPlayer
+                                                */
+                                                (data.examples || data.glossReview) ? <ExampleVideo key={video.id} video={video} /> : <EtymologyPlayer
                                                     key={`${video.id}:${video.text}`}
                                                     url={video.text.trim()}
                                                     resolveUrl={
@@ -599,7 +721,10 @@ export function EtymologyVideoReview({ dataUrl, listUrl }) {
                             <Paper variant="outlined" sx={{ p: 2 }}>
                                 <Typography component="h2" variant="h6"
                                             sx={{ mb: 1 }}>
+                                    {/* verwijderd stukje + waarom: de gedeelde controle ondersteunt ook gebaren.
                                     Gebruikte opnametekst
+                                    */}
+                                    {data.glossReview ? "Opmerkingen bij de opname" : "Gebruikte opnametekst"}
                                 </Typography>
 
                                 <Typography sx={{

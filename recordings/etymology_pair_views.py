@@ -190,11 +190,15 @@ def save_etymology_pair_view(request, signbank_id):
 @login_required
 @require_POST
 @csrf_protect
-def delete_etymology_pair_view(request, signbank_id):
+# verwijderd stukje + waarom: één routefunctie voor beide soorten paren.
+# def delete_etymology_pair_view(request, signbank_id):
+def delete_etymology_pair_view(request, signbank_id, examples=False):
     if not can_edit_signbank(request.user):
         return JsonResponse({
             "success": False,
-            "error": "Alleen staff-gebruikers mogen etymologie verwijderen.",
+            # verwijderd stukje + waarom: de toegangscontrole geldt voor alle paren.
+            #             "error": "Alleen staff-gebruikers mogen etymologie verwijderen.",
+            "error": "Je mag dit paar niet verwijderen.",
             "outcomeUnknown": False,
         }, status=403)
 
@@ -219,12 +223,29 @@ def delete_etymology_pair_view(request, signbank_id):
         }, status=400)
 
     try:
-        delete_etymology_pair(
-            signbank_id=signbank_id,
-            pair_number=pair_number,
-            expected_revision=request.POST.get("expected_revision", ""),
-            signbank_user_id=identity.signbank_id,
-        )
+        # verwijderd stukje + waarom: controleer openstaande opnames en verwijder alleen de gekozen soort.
+        #         delete_etymology_pair(
+        #             signbank_id=signbank_id,
+        #             pair_number=pair_number,
+        #             expected_revision=request.POST.get("expected_revision", ""),
+        #             signbank_user_id=identity.signbank_id,
+        #         )
+        from .models import EtymologyRecording, PairedRecording
+        from .services.paired_content_pairs import delete_pair
+        from .services.paired_content_types import EXAMPLE_SENTENCE
+        if examples:
+            active = PairedRecording.objects.filter(kind=EXAMPLE_SENTENCE.key,
+                signbank_id=signbank_id, pair_number=pair_number).exclude(state="approved")
+        else:
+            active = EtymologyRecording.objects.filter(workflow__signbank_entry__signbank_id=signbank_id,
+                workflow__pair_number=pair_number).exclude(status="COMPLETED")
+        if active.exists():
+            raise ValueError("Er staat nog een opname voor dit paar open. Rond die eerst af.")
+        args = (signbank_id, pair_number, request.POST.get("expected_revision", ""), identity.signbank_id)
+        if examples:
+            delete_pair(EXAMPLE_SENTENCE, *args)
+        else:
+            delete_etymology_pair(*args)
     except ValueError as exc:
         return JsonResponse({
             "success": False,
@@ -242,6 +263,12 @@ def delete_etymology_pair_view(request, signbank_id):
             "outcomeUnknown": True,
         }, status=500)
 
+    # Een later nieuw paar met hetzelfde nummer mag opnieuw een melding opleveren.
+    if examples:
+        from .models import StudioNotification
+        from uuid import uuid4
+        StudioNotification.objects.filter(event_key=f"example:{signbank_id}:{pair_number}").update(
+            event_key=f"example:deleted:{uuid4().hex}")
     warning = ""
 
     try:

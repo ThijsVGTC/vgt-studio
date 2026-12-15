@@ -1,11 +1,18 @@
+import { StudioStack as Stack } from "./recording-layout.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
     Alert, Box, Button, Chip, CircularProgress, Link,
-    Paper, Stack, Tab, Table, TableBody, TableCell,
-    TableContainer, TableHead, TableRow, Tabs,
+    // verwijderd stukje + waarom: de gedeelde tabcomponent importeert deze zelf.
+    //     Paper, Stack, Tab, Table, TableBody, TableCell,
+    //     TableContainer, TableHead, TableRow, Tabs,
+    // verwijderd stukje + waarom: gedeelde MUI 9-uitlijning.
+    //     Paper, Stack, Table, TableBody, TableCell,
+    Paper,  Table, TableBody, TableCell,
+    TableContainer, TableHead, TableRow,
     TextField, Typography, Checkbox,
 } from "@mui/material";
 import { ExampleVideo } from "./example-pairs.jsx";
+import { RecordingHeading, RecordingStatusTabs } from "./recording-layout.jsx";
 import { EtymologyPlayer } from "./etymology-pairs.jsx";
 import {
     EtymologyRecordingPlanDialog,
@@ -193,13 +200,14 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
 
     return (
         <Stack spacing={2}>
+            {/* verwijderd stukje + waarom: gebruik de gedeelde kop en statustabs voor de drie opnamelijsten.
             <Stack direction="row" useFlexGap flexWrap="wrap"
                    justifyContent="space-between"
                    alignItems="center" spacing={1}>
                 <Typography component="h1" variant="h4" fontWeight={700}>
-                    {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
+                     verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     Opnames Etymologie
-                    */}
+
                     Opnames {data.examples ? "Voorbeeldzin" : "Etymologie"}
                 </Typography>
                 <Typography variant="body2">
@@ -225,8 +233,11 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                     ))}
                 </Tabs>
             </Paper>
+            */}
+            <RecordingHeading data={data} kind={data.examples ? "Voorbeeldzin" : "Etymologie"} />
+            <RecordingStatusTabs data={data} loading={loading} onChange={changeTab} />
 
-            <Paper component="form" variant="outlined"
+            <Paper className="studio-filters" component="form" variant="outlined"
                    onSubmit={search} sx={{ p: 1.5 }}>
                 <Stack direction="row" useFlexGap flexWrap="wrap"
                        spacing={1} alignItems="center">

@@ -24,6 +24,7 @@ from .etymology_video_review_actions import (etymology_video_reject,etymology_vi
 
 from . import paired_views
 
+from . import gloss_review
 from . import example_editor
 
 from . import paired_recordings as paired
@@ -31,6 +32,10 @@ from . import paired_recordings as paired
 urlpatterns = [
     path("signbank/voorbeeldzinnen/data/", etymology_list, {"examples": True}, name="examples_data"),
     path("signbank/voorbeeldzinnen/opnames/", example_editor.bulk, name="examples_bulk"),
+    path("signbank/<int:signbank_id>/voorbeeldzinnen/verwijderen/", delete_etymology_pair_view,
+         {"examples": True}, name="examples_delete"),
+    path("video-controle/data/", gloss_review.listing, name="gloss_review_data"),
+    path("video-controle/gebaar/<int:pk>/<str:decision>/", gloss_review.decide, name="gloss_decision"),
     path("signbank/<int:signbank_id>/voorbeeldzinnen/opslaan/", example_editor.save, name="examples_save"),
     path("voorbeeldzinnen/fragment/<int:signbank_id>/<int:note_id>/", example_editor.preview, name="examples_preview"),
     # De drie navigatiepunten openen dezelfde React-component.

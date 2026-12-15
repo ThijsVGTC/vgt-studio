@@ -168,6 +168,7 @@ function StudioHeader() {
     const etymologyRecordingScreen = document.getElementById("etymology-recording-react-screen");
     const etymologySeriesReport = document.getElementById("etymology-series-react-report");
     const etymologyBulkUpload = document.getElementById("etymology-bulk-upload-react");
+    const glossReview = document.getElementById("gloss-review-root");
     const etymologyVideoReview = document.getElementById("etymology-video-review-react");
 
     return (
@@ -512,6 +513,10 @@ function StudioHeader() {
                 etymologyBulkUpload
             )}
 
+            {glossReview && createPortal(
+                <EtymologyVideoReview dataUrl={glossReview.dataset.apiUrl} listUrl={glossReview.dataset.listUrl} />,
+                glossReview
+            )}
             {etymologyVideoReview && createPortal(
                 <EtymologyVideoReview
                     dataUrl={etymologyVideoReview.dataset.apiUrl}
@@ -523,7 +528,9 @@ function StudioHeader() {
             {recordingList && createPortal(
             <RecordingList
                 dataUrl={recordingList.dataset.apiUrl}
-                mode={reading ? "contrast" : dark ? "dark" : "light"}
+                // verwijderd stukje + waarom: opnames delen het Studio-thema.
+                //                 mode={reading ? "contrast" : dark ? "dark" : "light"}
+
             />,
             recordingList
             )}

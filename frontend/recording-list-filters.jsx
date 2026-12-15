@@ -6,11 +6,15 @@ import {
   MenuItem,
   Paper,
   Stack,
-  Tab,
-  Tabs,
+  // verwijderd stukje + waarom: de tabs worden in RecordingStatusTabs geladen.
+  //   Tab,
+  //   Tabs,
+
   TextField,
 } from "@mui/material";
-import { alpha } from "@mui/material/styles";
+// verwijderd stukje + waarom: gedeelde tabstijl.
+// import { alpha } from "@mui/material/styles";
+import { RecordingStatusTabs } from "./recording-layout.jsx";
 import { FilterMenu } from "./signbank-list.jsx";
 
 const filterLabels = {
@@ -125,6 +129,7 @@ export function RecordingListFilters({
     py: 0.75,
   }}
 >
+      {/* verwijderd stukje + waarom: gedeelde statustabs en dezelfde witte filterbalk als bij de andere opnames.
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
         <Tabs
           value={data.tab}
@@ -194,6 +199,10 @@ export function RecordingListFilters({
             },
         })}
       >
+      */}
+      <RecordingStatusTabs data={data} loading={loading} onChange={tab => onNavigate({ tab })} />
+      <Paper component="form" variant="outlined" className="studio-filters"
+        onSubmit={submit} aria-label="Opnames filteren" sx={{ p: 1.5 }}>
         <Stack
           direction="row"
           useFlexGap

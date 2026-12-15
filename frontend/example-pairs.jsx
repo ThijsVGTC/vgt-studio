@@ -64,6 +64,34 @@ export function ExamplePairs({ url, pairNumber, disabled, onChanged, onBusyChang
         return () => controller.abort();
     }, [url, reload]);
 
+    async function remove(pair) {
+        if (lock.current || disabled || !window.confirm(
+            `Voorbeeldzinpaar ${pair.pairNumber} verwijderen? De vertaling en videoverwijzing verdwijnen uit Signbank. De eigen video wordt gearchiveerd.`
+        )) return;
+        lock.current = true;
+        onBusyChange(true);
+        setNotice(null);
+        try {
+            const response = await fetch(data.deleteUrl, {
+                method: "POST", headers: { "X-CSRFToken": data.csrfToken },
+                body: new URLSearchParams({ pair_number: pair.pairNumber, expected_revision: pair.revision }),
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                setNotice(["error", result.error || "Verwijdering niet bevestigd."]);
+                return;
+            }
+            setData(old => ({ ...old, pairs: old.pairs.filter(p => p.pairNumber !== pair.pairNumber) }));
+            setNotice([result.warning ? "warning" : "success", result.warning || "Voorbeeldzinpaar verwijderd."]);
+            onChanged();
+        } catch {
+            setNotice(["error", "Geen bevestiging ontvangen. Controleer het paar voordat je opnieuw probeert."]);
+        } finally {
+            lock.current = false;
+            onBusyChange(false);
+        }
+    }
+
     async function submit(plan) {
         if (lock.current || !draft) return;
         lock.current = true;
@@ -113,6 +141,8 @@ export function ExamplePairs({ url, pairNumber, disabled, onChanged, onBusyChang
                     data.canEdit && <Button disabled={disabled} onClick={() => setDraft({
                         pair: p, text: p.texts[0]?.text || "", published: p.published
                     })}>Voorbeeldzinpaar bewerken</Button>}
+                {data.canEdit && !p.ambiguous && <Button color="error" disabled={disabled}
+                    onClick={() => remove(p)}>Paar verwijderen</Button>}
             </Paper>)}
         {data?.canEdit && (draft || pairNumber == null) &&
             <ExampleFields value={draft} onChange={setDraft} disabled={disabled} allowPlan />}
