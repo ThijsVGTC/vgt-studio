@@ -48,6 +48,18 @@ detail-pagina {{ item.gloss_id }}
         {{ item.signbank_id }}
     </p>
 
+    <section aria-labelledby="recording-comments-heading">
+        <h2 id="recording-comments-heading">Opmerkingen</h2>
+        {% for comment in comments %}
+            <p>
+                <strong>{{ comment.source }}{% if comment.type %} · {{ comment.type }}{% elif comment.author %} · {{ comment.author }}{% endif %}</strong><br>
+                {{ comment.text|linebreaksbr }}
+            </p>
+        {% empty %}
+            <p>Geen opmerkingen.</p>
+        {% endfor %}
+    </section>
+
     {% if opnamereeks_actief %}
 
 
@@ -133,20 +145,6 @@ detail-pagina {{ item.gloss_id }}
                     Je browser ondersteunt deze video niet.
                 </video>
 
-                {% if item.video_review_remarks %}
-
-                <div class="video-review-comment">
-
-                    <strong>Reden afkeuring</strong>
-
-                    <p>
-                        {{ item.video_review_remarks|linebreaksbr }}
-                    </p>
-
-                </div>
-
-                {% endif %}
-
             </div>
 
             {% endif %}
@@ -205,7 +203,7 @@ detail-pagina {{ item.gloss_id }}
                 <form method="post" action="{% url 'update_remarks' item.signbank_id %}">
                     {% csrf_token %}
                     <label for="remarks">
-                        <strong>Opmerkingen:</strong>
+                        <strong>Opnameopmerking bewerken</strong>
                     </label>
                     <textarea id="remarks" name="remarks" rows="6">{{ item.remarks }}</textarea>
                     <button type="submit">

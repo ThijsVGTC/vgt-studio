@@ -13,9 +13,9 @@ from urllib.parse import urlparse
 
 from django.shortcuts import get_object_or_404, render, redirect
 from django.conf import settings
-from .models import RecordingItem, AppSettings, SignbankEntry, SignbankSyncLog, RecordingSeries, RecordingSeriesItem
+from .models import RECORDING_LIST_LABEL, RecordingItem, AppSettings, SignbankEntry, SignbankSyncLog, RecordingSeries, RecordingSeriesItem
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.core.paginator import Paginator
 from django.contrib import messages
 from django.utils import timezone
@@ -27,6 +27,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.templatetags.static import static
 from .services.signbank_video_archive import replace_signbank_video
 from .permissions import can_edit_signbank
+from .recording_notes import (
+    gebarometer_notes, recording_notes, related_recording_notes, signbank_notes,
+)
 
 # Create your views here.
 logger = logging.getLogger(__name__)
@@ -408,6 +411,7 @@ def approve_new_video(request, signbank_id):
     if request.method == "POST":
 
         item.new_video_status = "GOEDGEKEURD"
+        item.replanned_for_recording = False
 
         if item.review_status == "OPNAME_AFGEKEURD":
             item.review_status = "OPGENOMEN"
@@ -421,6 +425,7 @@ def approve_new_video(request, signbank_id):
         item.save(
             update_fields=[
                 "new_video_status",
+                "replanned_for_recording",
                 "review_status",
                 "video_review_remarks",
             ]
@@ -2136,78 +2141,9 @@ def signbank_detail(request, signbank_id):
                 ).fetchall()
             ]
 
-    recording_comments = []
-
-    recording_items = entry.recording_items.all()
-
-    for item in recording_items:
-
-        if item.remarks and item.remarks.strip():
-            recording_comments.append({
-                "source": "Opnames",
-                "text": item.remarks.strip(),
-                "author": item.recording_by or "",
-                "recording_id": item.id,
-            })
-
-        if item.video_review_remarks and item.video_review_remarks.strip():
-            recording_comments.append({
-                "source": "Videocontrole",
-                "text": item.video_review_remarks.strip(),
-                "author": "",
-                "recording_id": item.id,
-            })
-    gebarometer_comments = []
-    for item in entry.gebarometer_items.all():
-
-        if item.remarks and item.remarks.strip():
-            gebarometer_comments.append({
-                "source": "Gebarometer",
-                "type": "Algemene opmerking",
-                "text": item.remarks.strip(),
-                "author": "",
-                "date": item.updated_at,
-                "item_id": item.id,
-            })
-
-        if item.internal_remarks and item.internal_remarks.strip():
-            gebarometer_comments.append({
-                "source": "Gebarometer",
-                "type": "Interne opmerking",
-                "text": item.internal_remarks.strip(),
-                "author": "",
-                "date": item.updated_at,
-                "item_id": item.id,
-            })
-
-    signbank_comments = []
-    etymology_texts = []
-
-    for opmerking in entry.opmerkingen or []:
-        text = (opmerking.get("text") or "").strip()
-        role = (
-            opmerking.get("type")
-            or opmerking.get("role")
-            or ""
-        ).strip()
-
-        if not text:
-            continue
-
-        if role.lower() == "etymology_text":
-            etymology_texts.append({
-                "id": opmerking.get("id"),
-                "text": text,
-            })
-            continue
-
-        signbank_comments.append({
-            "id": opmerking.get("id"),
-            "source": "Signbank",
-            "text": text,
-            "author": role,
-            "date": None,
-        })
+    recording_comments = recording_notes(entry.recording_items.all())
+    gebarometer_comments = gebarometer_notes(entry)
+    signbank_comments, etymology_texts = signbank_notes(entry)
     recording_comments_count = sum(
         1 for comment in recording_comments
         if comment["source"] == "Opnames"
@@ -2419,17 +2355,19 @@ def signbank_list_row(request, signbank_id):
     )
 
 SIGNBANK_DEFAULT_HIDDEN_LABELS = ("afgekeurd", "gebaar_verplaatst")
+SIGNBANK_FUNCTIONAL_ONLY = (
+    r"^\s*(?:(?:expliciet|verouderd|beledigend|neologisme|negatief)?\s*;\s*)*"
+    r"(?:expliciet|verouderd|beledigend|neologisme|negatief)?\s*$"
+)
 
 def exclude_signbank_internal_labels(entries, hidden_labels):
-    functional_labels = "expliciet|verouderd|beledigend|neologisme|negatief"
-
     for label in set(hidden_labels):
         if label == "__geen_label__":
-            functional_only = (
-                rf"^\s*(?:(?:{functional_labels})?\s*;\s*)*"
-                rf"(?:{functional_labels})?\s*$"
+            entries = entries.exclude(
+                labels__iregex=SIGNBANK_FUNCTIONAL_ONLY, in_recording_list=False
             )
-            entries = entries.exclude(labels__iregex=functional_only)
+        elif label.casefold() == RECORDING_LIST_LABEL:
+            entries = entries.filter(in_recording_list=False)
         else:
             exact_label = rf"(^|;)\s*{re.escape(label)}\s*(;|$)"
             entries = entries.exclude(labels__iregex=exact_label)
@@ -2438,7 +2376,10 @@ def exclude_signbank_internal_labels(entries, hidden_labels):
 
 @login_required
 def get_filtered_signbank_entries(request):
-    entries = SignbankEntry.objects.all()
+    open_recordings = RecordingItem.objects.filter(
+        signbank_id=OuterRef("signbank_id"), removed_from_list=False
+    ).exclude(new_video_status="GOEDGEKEURD", replanned_for_recording=False)
+    entries = SignbankEntry.objects.annotate(in_recording_list=Exists(open_recordings))
 
     search_query = request.GET.get("q", "").strip()
     selected_categories = [
@@ -2470,6 +2411,9 @@ def get_filtered_signbank_entries(request):
             | Q(mogelijke_vertaling__icontains=search_query)
             | Q(labels__icontains=search_query)
         )
+
+        if search_query.casefold() in RECORDING_LIST_LABEL:
+            search_filter |= Q(in_recording_list=True)
 
         if search_query.isdigit():
             search_filter |= Q(signbank_id=int(search_query))
@@ -2518,25 +2462,11 @@ def get_filtered_signbank_entries(request):
 
         for label in selected_internal_labels:
             if label == "__geen_label__":
-                functional_only = {
-                    "expliciet",
-                    "verouderd",
-                    "beledigend",
-                    "neologisme",
-                    "negatief",
-                }
-
-                ids_without_internal_labels = [
-                    entry.pk
-                    for entry in SignbankEntry.objects.only("id", "labels").iterator()
-                    if all(
-                        label.strip().lower() in functional_only
-                        for label in (entry.labels or "").split(";")
-                        if label.strip()
-                    )
-                ]
-
-                internal_filter |= Q(pk__in=ids_without_internal_labels)
+                internal_filter |= Q(
+                    labels__iregex=SIGNBANK_FUNCTIONAL_ONLY, in_recording_list=False
+                )
+            elif label.casefold() == RECORDING_LIST_LABEL:
+                internal_filter |= Q(in_recording_list=True)
             else:
                 internal_filter |= Q(labels__icontains=label)
 
@@ -2617,7 +2547,7 @@ def serialize_signbank_row(entry):
             ) if category
         ],
         "functionalLabels": entry.functional_labels,
-        "internalLabels": entry.internal_labels,
+        "internalLabels": entry.signbank_list_internal_labels,
         "notes": entry.opmerkingen,
         "etymology": entry.etymologie,
         "etymologyPairsUrl": reverse(
@@ -2748,11 +2678,12 @@ def signbank_list(request):
         "negatief",
     }
 
-    internal_label_options = [
-        label
-        for label in labels
-        if label.lower() not in functional_label_names
-    ]
+    internal_label_options = sorted(
+        {RECORDING_LIST_LABEL} | {
+            label for label in labels if label.lower() not in functional_label_names
+        },
+        key=str.casefold,
+    )
 
     create_context = {}
 
@@ -2888,6 +2819,7 @@ def signbank_add_to_recordings(request):
                 item.review_status = ""
                 item.recording_date = ""
                 item.removed_from_list = False
+                item.replanned_for_recording = True
 
                 item.save(update_fields=[
                     "signbank_entry",
@@ -2896,6 +2828,7 @@ def signbank_add_to_recordings(request):
                     "review_status",
                     "recording_date",
                     "removed_from_list",
+                    "replanned_for_recording",
                 ])
 
                 replanned_count += 1
@@ -3081,6 +3014,9 @@ def bulk_update_recordings(request):
     if updates.get("recording_date") and review == "__KEEP__":
         updates["review_status"] = ""
         updates["recording_workflow_status"] = "TODO"
+
+    if updates.get("review_status") in {"", "OPNAME_AFGEKEURD"}:
+        updates["replanned_for_recording"] = True
 
     if not updates:
         messages.info(
@@ -3902,6 +3838,7 @@ def recording_detail(request, signbank_id):
         "recordings/recording_detail.html",
         {
             "item": item,
+            "comments": recording_notes([item]) + related_recording_notes(signbank_entry),
             "signbank_entry": signbank_entry,
             "functional_labels": functional_labels,
             "opnamereeks_actief": opnamereeks_actief,

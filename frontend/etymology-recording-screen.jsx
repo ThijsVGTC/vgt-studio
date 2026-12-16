@@ -204,6 +204,21 @@ export function EtymologyRecordingScreen({ dataUrl }) {
     }
 
     const item = data.recording;
+    const reviewComments = (data.attempts || [])
+        .filter((attempt) => attempt.remarks?.trim());
+    const recordingRemark = item.remarks?.trim();
+    const mirroredReview = data.examples && reviewComments.some(
+        (attempt) => attempt.remarks.trim() === recordingRemark
+    );
+    const comments = [
+        ...reviewComments.map((attempt) => ({
+            source: "Videocontrole", text: attempt.remarks,
+        })),
+        ...(data.relatedComments || []),
+    ];
+    if (recordingRemark && !mirroredReview) {
+        comments.unshift({ source: "Opnames", text: recordingRemark });
+    }
     const series = data.series;
     const locked = busy || blocked;
     const canRecord = Boolean(
@@ -297,6 +312,25 @@ export function EtymologyRecordingScreen({ dataUrl }) {
                         {" · Datum: "}{item.recordingDate || "Ongepland"}
                     </Typography>
 
+                    <Stack component="section" spacing={1} aria-labelledby="recording-comments-heading">
+                        <Typography id="recording-comments-heading" component="h2" variant="h6">
+                            Opmerkingen
+                        </Typography>
+                        {comments.length === 0 && (
+                            <Typography variant="body2">Geen opmerkingen.</Typography>
+                        )}
+                        {comments.map((comment, index) => (
+                            <Box key={index}>
+                                <Typography variant="body2" fontWeight={700}>
+                                    {[comment.source, comment.type || comment.author].filter(Boolean).join(" · ")}
+                                </Typography>
+                                <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                                    {comment.text}
+                                </Typography>
+                            </Box>
+                        ))}
+                    </Stack>
+
                     <Typography component="h2" variant="h6">
                         Opnametekst
                     </Typography>
@@ -307,13 +341,6 @@ export function EtymologyRecordingScreen({ dataUrl }) {
                     }}>
                         {item.text || "Geen opnametekst ingevuld."}
                     </Typography>
-
-                    {item.remarks && (
-                        <Typography variant="body2"
-                                    sx={{ whiteSpace: "pre-wrap" }}>
-                            {item.remarks}
-                        </Typography>
-                    )}
 
                     {/* verwijderd stukje + waarom: dezelfde component ondersteunt beide soorten opnames.
                     {item.pairNumber !== null && (

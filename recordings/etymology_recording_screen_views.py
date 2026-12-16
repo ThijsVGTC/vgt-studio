@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET
 
 from .models import EtymologyRecording
 from .permissions import can_edit_signbank
+from .recording_notes import related_recording_notes
 from .services.signbank_etymology_pairs import get_etymology_pairs
 from .services.etymology_series import get_etymology_series_context
 
@@ -91,6 +92,7 @@ def etymology_recording_screen_data(request, recording_id):
             "detailUrl": reverse("signbank_detail", kwargs={"signbank_id": entry.signbank_id}),
         },
         "pair": pair,
+        "relatedComments": related_recording_notes(entry),
         "canSubmit": not reason,
         "blockReason": reason,
         "attempts": [

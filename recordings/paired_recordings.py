@@ -16,9 +16,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .example_editor import attach_previews
 from .models import (EtymologyRecording, EtymologyVideoAttempt, PairedAttempt,
-                     RecordingSeries, RecordingSeriesItem)
+                     RecordingSeries, RecordingSeriesItem, SignbankEntry)
 from .paired_views import State, workflow
 from .permissions import can_edit_signbank
+from .recording_notes import related_recording_notes
 from .services.paired_content_pairs import get_pairs
 from .signbank_deletion import get_signbank_identity
 
@@ -252,7 +253,13 @@ def screen(request, pk, data=False):
             reportUrl=url("example_report", series.pk), stopUrl=url("example_series_action", series.pk, "stop"),
             approveUrl=url("example_capture", series.pk, pk, "approve"),
             skipUrl=url("example_capture", series.pk, pk, "skip"))
+    entry = SignbankEntry.objects.filter(signbank_id=job.signbank_id).first()
+    attempts = [
+        dict(id=pk, remarks=remarks)
+        for pk, remarks in job.attempts.exclude(remarks="").order_by("pk").values_list("pk", "remarks")
+    ]
     return JsonResponse(dict(examples=True, recording=row(job, pair, conflict), pair=pair, series=context,
+        relatedComments=related_recording_notes(entry), attempts=attempts,
         canSubmit=bool(editable), blockReason=conflict or ("" if editable else LABELS[status(job)]),
         csrfToken=get_token(request), urls=dict(list=url("examples_record"), submit=url("paired_action"))))
 

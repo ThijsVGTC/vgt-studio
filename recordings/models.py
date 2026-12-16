@@ -2,7 +2,7 @@ from django.db import models
 from urllib.parse import urlparse
 from django.conf import settings
 import os
-# Create your models here.
+RECORDING_LIST_LABEL = "in opnamelijst"
 
 class SignbankEntry(models.Model):
     signbank_id = models.IntegerField(
@@ -244,6 +244,13 @@ class SignbankEntry(models.Model):
             if label.strip().lower() not in functional
         ]
 
+    @property
+    def signbank_list_internal_labels(self):
+        labels = self.internal_labels
+        if getattr(self, "in_recording_list", False) and RECORDING_LIST_LABEL not in labels:
+            labels.append(RECORDING_LIST_LABEL)
+        return labels
+
     def __str__(self):
         return f"{self.gloss} ({self.signbank_id})"
     
@@ -270,6 +277,8 @@ class RecordingItem(models.Model):
     new_video = models.FileField(upload_to="recordings/new/",blank=True,null=True,)
     rejected_video = models.FileField(upload_to="recordings/rejected/",blank=True,null=True,)
     VIDEO_REVIEW_CHOICES = [("WACHT_OP_CONTROLE", "Wacht op controle"),("GOEDGEKEURD", "Goedgekeurd"),("AFGEKEURD", "Afgekeurd"),]
+    # Een heropname kan gepland zijn terwijl de vorige video nog exporteerbaar is.
+    replanned_for_recording = models.BooleanField(default=False)
     new_video_status = models.CharField(max_length=30,choices=VIDEO_REVIEW_CHOICES,blank=True,default="",)  
     video_review_remarks = models.TextField(blank=True,default="",)
     signbank_exported = models.BooleanField(default=False,)   
