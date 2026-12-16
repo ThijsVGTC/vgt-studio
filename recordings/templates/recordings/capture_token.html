@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mac-opnamestudio koppelen · VGT Studio</title>
+</head>
+<body>
+  <main>
+    <h1>Mac-opnamestudio koppelen</h1>
+    <p>Het Capture-token is acht uur geldig. Het geeft de Mac-app toegang tot opnamereeksen en het indienen van video’s voor videocontrole.</p>
+    {% if token %}
+      <p><label for="capture-token">Kopieer dit token naar Instellingen in VGT Studio Capture.</label></p>
+      <textarea id="capture-token" rows="4" cols="55" readonly spellcheck="false">{{ token }}</textarea>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit">Maak tijdelijk Capture-token</button>
+      </form>
+    {% endif %}
+  </main>
+</body>
+</html>

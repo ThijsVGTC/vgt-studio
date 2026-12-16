@@ -24,6 +24,11 @@ class LoginRequiredMiddleware:
         if request.path.startswith(public_paths):
             return self.get_response(request)
 
+        if request.path == "/api/capture/v1/series/" or (
+            request.path.startswith("/api/capture/v1/items/") and request.path.endswith("/video/")
+        ):
+            return self.get_response(request)
+
         if not request.user.is_authenticated:
             login_url = reverse("account_login")
             query = urlencode({

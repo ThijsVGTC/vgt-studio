@@ -110,11 +110,12 @@ class PairedWorkflow:
     #             return True
     #         target.unlink(missing_ok=True)
     #         return False
-    def submit(self, request, job, *, bulk=False):
+    def submit(self, request, job, *, bulk=False, fields=None):
         allowed = (State.CAPTURED,) if bulk else (State.PLANNED, State.REJECTED)
         if job.state not in allowed or (bulk and not job.captured_at):
             return False
-        fields = {"source_type": "upload", "text": job.text} if bulk else request.POST
+        if fields is None:
+            fields = {"source_type": "upload", "text": job.text} if bulk else request.POST
         form = self.form(fields, request.FILES)
         if not form.is_valid():
             raise ValueError(" ".join(msg for errors in form.errors.values() for msg in errors))

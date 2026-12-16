@@ -44,8 +44,16 @@ def submit_etymology_recording_video(request, recording_id):
             status=403,
         )
 
+    return submit_etymology_video(request, recording_id)
+
+
+def submit_etymology_video(request, recording_id, *, fields=None, allow_captured=False):
+    ready = {EtymologyRecording.Status.UNPLANNED, EtymologyRecording.Status.PLANNED}
+    if allow_captured:
+        ready.add(EtymologyRecording.Status.CAPTURED)
+
     form = EtymologyRecordingUploadForm(
-        request.POST,
+        request.POST if fields is None else fields,
         request.FILES,
     )
 
@@ -74,7 +82,7 @@ def submit_etymology_recording_video(request, recording_id):
     attempt = None
 
     try:
-        if item.status not in {"UNPLANNED", "PLANNED"}:
+        if item.status not in ready:
             raise UploadConflict(
                 "Deze opname is al ingediend of voltooid. "
                 "Vernieuw de opnamelijst."
@@ -94,6 +102,11 @@ def submit_etymology_recording_video(request, recording_id):
                 "moet worden nagekeken."
             )
 
+        if item.status == EtymologyRecording.Status.CAPTURED and (
+            not item.capture_approved_at or item.capture_pair_revision != pair["revision"]
+        ):
+            raise UploadConflict("Het paar is sinds de opname gewijzigd of de goedkeuring ontbreekt.")
+
         if pair["revision"] != data["expected_revision"]:
             raise UploadConflict(
                 "Het etymologiepaar is gewijzigd. "
@@ -109,7 +122,7 @@ def submit_etymology_recording_video(request, recording_id):
                 )
 
                 if (
-                    current.status not in {"UNPLANNED", "PLANNED"}
+                    current.status not in ready
                     or current.updated_at != data["expected_updated_at"]
                     or current.workflow_id != workflow.pk
                 ):

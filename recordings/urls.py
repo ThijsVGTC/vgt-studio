@@ -31,7 +31,12 @@ from . import example_editor
 
 from . import paired_recordings as paired
 
+from . import capture_api
+
 urlpatterns = [
+    path("capture/token/", capture_api.token_page, name="capture_token"),
+    path("api/capture/v1/series/", capture_api.list_series, name="capture_series"),
+    path("api/capture/v1/items/<int:member_id>/video/", capture_api.upload, name="capture_upload"),
     path("signbank/voorbeeldzinnen/data/", etymology_list, {"examples": True}, name="examples_data"),
     path("signbank/voorbeeldzinnen/opnames/", example_editor.bulk, name="examples_bulk"),
     path("signbank/<int:signbank_id>/voorbeeldzinnen/<int:pair_number>/status/",

@@ -1018,3 +1018,11 @@ class PairEditorialStatus(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["kind", "signbank_id", "pair_number"],
                                                name="unique_pair_editorial_status")]
+
+
+class CaptureUpload(models.Model):
+    """Een ontvangstbewijs voor een opname die vanuit de Mac is ingediend."""
+    id = models.UUIDField(primary_key=True, editable=False)
+    member = models.ForeignKey(RecordingSeriesItem, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    filename = models.CharField(max_length=200)
