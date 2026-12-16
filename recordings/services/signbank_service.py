@@ -4,6 +4,25 @@ from contextlib import contextmanager
 from zoneinfo import ZoneInfo
 from django.utils import timezone
 
+def read_signbank_notes(connection, signbank_id):
+    """Lees de opmerkingen bij één gebaar uit Signbank."""
+    rows = connection.execute(
+        """
+        SELECT id, role, text
+        FROM dictionary_definition
+        WHERE gloss_id = ?
+          AND TRIM(text) != ''
+          AND LOWER(TRIM(COALESCE(role, ''))) NOT IN ('ety', 'oldety')
+        ORDER BY id
+        """,
+        (signbank_id,),
+    )
+    return [
+        {"id": row["id"], "type": (row["role"] or "").strip(), "text": row["text"].strip()}
+        for row in rows
+    ]
+
+
 class SignbankService:
     """
     Centrale verbinding met Signbank 2.0.

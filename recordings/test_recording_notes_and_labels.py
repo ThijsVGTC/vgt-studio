@@ -1,3 +1,5 @@
+import os
+import sqlite3
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -26,10 +28,20 @@ class RecordingNotesAndLabelsTests(TestCase):
             signbank_id=42,
             gloss="TEST",
             labels="expliciet",
-            opmerkingen=[{"id": 1, "type": "note", "text": "Opmerking uit Signbank."}],
+            opmerkingen=[{"id": 1, "type": "note", "text": "Oude gesynchroniseerde opmerking."}],
         )
         self.media = self.enterContext(TemporaryDirectory())
         self.enterContext(self.settings(MEDIA_ROOT=Path(self.media)))
+        self.signbank_db = Path(self.media) / "signbank.db"
+        self.enterContext(patch.dict(os.environ, SIGNBANK_DB_PATH=str(self.signbank_db)))
+        with sqlite3.connect(self.signbank_db) as connection:
+            connection.executescript("""
+                CREATE TABLE dictionary_definition (id INTEGER, gloss_id INTEGER, role TEXT, text TEXT);
+                INSERT INTO dictionary_definition VALUES
+                    (1, 42, 'note', 'Opmerking uit Signbank.'),
+                    (2, 42, 'etymology_text', 'Tekst bij een etymologiepaar.'),
+                    (3, 43, 'note', 'Opmerking bij een ander gebaar.');
+            """)
 
     def signbank_rows(self, **filters):
         response = self.client.get(reverse("signbank_list"), {"format": "json", **filters})
@@ -105,6 +117,9 @@ class RecordingNotesAndLabelsTests(TestCase):
                 session["recording_series"] = [self.entry.signbank_id]
                 session.save()
                 response = self.client.get(url)
+                self.assertNotContains(response, "Oude gesynchroniseerde opmerking.")
+                self.assertNotContains(response, "Tekst bij een etymologiepaar.")
+                self.assertNotContains(response, "Opmerking bij een ander gebaar.")
                 for remark in (
                     "Opmerking uit Signbank.",
                     item.remarks,
@@ -113,6 +128,13 @@ class RecordingNotesAndLabelsTests(TestCase):
                     "Interne opmerking uit de Gebarometer.",
                 ):
                     self.assertContains(response, remark)
+
+    def test_recording_uses_synced_notes_when_signbank_cannot_be_read(self):
+        item = self.add_recording()
+        self.signbank_db.unlink()
+        with self.assertLogs("recordings.recording_notes", level="WARNING"):
+            response = self.client.get(reverse("recording_detail", args=[item.signbank_id]))
+        self.assertContains(response, "Oude gesynchroniseerde opmerking.")
 
     def test_example_recording_returns_review_history_and_signbank_notes(self):
         item = workflow.jobs.create(

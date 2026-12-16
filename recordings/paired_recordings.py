@@ -259,7 +259,7 @@ def screen(request, pk, data=False):
         for pk, remarks in job.attempts.exclude(remarks="").order_by("pk").values_list("pk", "remarks")
     ]
     return JsonResponse(dict(examples=True, recording=row(job, pair, conflict), pair=pair, series=context,
-        relatedComments=related_recording_notes(entry), attempts=attempts,
+        relatedComments=related_recording_notes(job.signbank_id, entry), attempts=attempts,
         canSubmit=bool(editable), blockReason=conflict or ("" if editable else LABELS[status(job)]),
         csrfToken=get_token(request), urls=dict(list=url("examples_record"), submit=url("paired_action"))))
 

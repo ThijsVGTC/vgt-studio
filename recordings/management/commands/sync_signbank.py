@@ -10,6 +10,7 @@ from django.utils.dateparse import parse_datetime
 from django.core.management import call_command
 
 from recordings.models import SignbankEntry, SignbankSyncLog, RecordingItem
+from recordings.services.signbank_service import read_signbank_notes
 
 
 SIGNBANK_DB_PATH = os.environ.get(
@@ -145,7 +146,7 @@ class Command(BaseCommand):
                         gloss_content_type_id,
                     )
 
-                    opmerkingen = self.get_opmerkingen(
+                    opmerkingen = read_signbank_notes(
                         connection,
                         signbank_id,
                     )
@@ -530,38 +531,6 @@ class Command(BaseCommand):
         ]
 
         return "; ".join(labels)
-
-    def get_opmerkingen(self, connection, gloss_id):
-        """
-        Haal gewone opmerkingen op uit dictionary_definition.
-
-        Etymologie wordt apart behandeld.
-        OLDety wordt ook niet als gewone opmerking getoond.
-        """
-        rows = connection.execute(
-            """
-            SELECT
-                id,
-                role,
-                text
-            FROM dictionary_definition
-            WHERE gloss_id = ?
-              AND text IS NOT NULL
-              AND TRIM(text) != ''
-              AND LOWER(role) NOT IN ('ety', 'oldety')
-            ORDER BY id ASC
-            """,
-            (gloss_id,),
-        ).fetchall()
-
-        return [
-            {
-                "id": row["id"],
-                "type": self.clean(row["role"]),
-                "text": self.clean(row["text"]),
-            }
-            for row in rows
-        ]
 
     def get_etymologie(self, connection, gloss_id):
         """

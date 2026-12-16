@@ -2143,7 +2143,7 @@ def signbank_detail(request, signbank_id):
 
     recording_comments = recording_notes(entry.recording_items.all())
     gebarometer_comments = gebarometer_notes(entry)
-    signbank_comments, etymology_texts = signbank_notes(entry)
+    signbank_comments, etymology_texts = signbank_notes(entry.opmerkingen)
     recording_comments_count = sum(
         1 for comment in recording_comments
         if comment["source"] == "Opnames"
@@ -3838,7 +3838,7 @@ def recording_detail(request, signbank_id):
         "recordings/recording_detail.html",
         {
             "item": item,
-            "comments": recording_notes([item]) + related_recording_notes(signbank_entry),
+            "comments": recording_notes([item]) + related_recording_notes(signbank_id, signbank_entry),
             "signbank_entry": signbank_entry,
             "functional_labels": functional_labels,
             "opnamereeks_actief": opnamereeks_actief,

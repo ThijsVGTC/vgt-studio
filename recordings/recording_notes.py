@@ -1,3 +1,12 @@
+import logging
+import sqlite3
+
+from .services.signbank_service import SignbankService, read_signbank_notes
+
+
+logger = logging.getLogger(__name__)
+
+
 def recording_notes(recording_items):
     recording_comments = []
 
@@ -48,11 +57,11 @@ def gebarometer_notes(entry):
     return gebarometer_comments
 
 
-def signbank_notes(entry):
+def signbank_notes(opmerkingen):
     signbank_comments = []
     etymology_texts = []
 
-    for opmerking in entry.opmerkingen or []:
+    for opmerking in opmerkingen or []:
         text = (opmerking.get("text") or "").strip()
         role = (
             opmerking.get("type")
@@ -80,9 +89,13 @@ def signbank_notes(entry):
     return signbank_comments, etymology_texts
 
 
-def related_recording_notes(entry):
-    """De opmerkingen bij het gebaar dat bij deze opname hoort."""
-    if entry is None:
-        return []
-    notes, _ = signbank_notes(entry)
-    return notes + gebarometer_notes(entry)
+def related_recording_notes(signbank_id, entry):
+    """Toon actuele Signbank-opmerkingen, ook tussen twee synchronisaties."""
+    try:
+        with SignbankService().connection() as connection:
+            opmerkingen = read_signbank_notes(connection, signbank_id)
+    except sqlite3.Error:
+        logger.warning("Signbank-opmerkingen voor %s uit de Studio-kopie gelezen", signbank_id)
+        opmerkingen = entry.opmerkingen if entry else []
+    notes, _ = signbank_notes(opmerkingen)
+    return notes + (gebarometer_notes(entry) if entry else [])

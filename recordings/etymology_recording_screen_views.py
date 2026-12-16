@@ -92,7 +92,7 @@ def etymology_recording_screen_data(request, recording_id):
             "detailUrl": reverse("signbank_detail", kwargs={"signbank_id": entry.signbank_id}),
         },
         "pair": pair,
-        "relatedComments": related_recording_notes(entry),
+        "relatedComments": related_recording_notes(entry.signbank_id, entry),
         "canSubmit": not reason,
         "blockReason": reason,
         "attempts": [
