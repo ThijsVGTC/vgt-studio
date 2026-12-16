@@ -257,6 +257,7 @@ def recording_list_data(request):
         "canRemove": can_edit_signbank(request.user),
         "urls": {
             "list": reverse("recording_list"),
+            "removeSelected": reverse("remove_selected_gloss_recordings"),
             "bulkUpdate": reverse("bulk_update_recordings"),
             "startSeries": reverse("start_recording_series"),
             "seriesList": reverse("recording_series_list"),

@@ -19,6 +19,7 @@ import {
 import { RecordingHeading } from "./recording-layout.jsx";
 import { RecordingListFilters } from "./recording-list-filters.jsx";
 import { RecordingListActions } from "./recording-list-actions.jsx";
+import { RecordingRemoveButton } from "./recording-remove-button.jsx";
 import { RecordingListTable } from "./recording-list-table.jsx";
 
 // verwijderd stukje + waarom: de gedeelde titel formatteert de aantallen.
@@ -352,6 +353,8 @@ function RecordingListContent({ dataUrl }) {
 
   const busy = loading || Boolean(error);
 
+  const reload = () => setRetry((value) => value + 1);
+
   const selectedItems = data.matchingItems.filter(
     (item) => selectedIds.has(item.id)
   );
@@ -458,6 +461,18 @@ function RecordingListContent({ dataUrl }) {
         <Button href={data.urls.syncGoogleSheet}>Google Sheet synchroniseren</Button>
       </Stack>
 
+      {data.canRemove && (
+        <Stack direction="row">
+          <RecordingRemoveButton
+            removeUrl={data.urls.removeSelected}
+            recordingIds={selectedItems.map((item) => item.id)}
+            csrfToken={data.csrfToken}
+            disabled={busy}
+            onRemoved={reload}
+          />
+        </Stack>
+      )}
+
       <RecordingListTable
         data={data}
         rows={rows}
@@ -466,7 +481,7 @@ function RecordingListContent({ dataUrl }) {
         onToggleSelection={toggleSelection}
         onToggleVisible={toggleVisible}
         onNavigate={navigate}
-        onRemove={() => setRetry((value) => value + 1)}
+        onRemove={reload}
       />
 
       <Stack

@@ -370,38 +370,38 @@ function pinnedStyle(column, header = false) {
                     }}
                   >
                     {column.id === "gloss" ? (
-                      <Stack
-                        direction="row"
-                        spacing={0.5}
-                        sx={{ alignItems: "flex-start" }}
-                      >
-                        <Checkbox
-                          size="small"
-                          checked={selectedIds.has(row.id)}
-                          disabled={loading}
-                          onChange={() => onToggleSelection(row.id)}
-                          slotProps={{
-                            input: {
-                              "aria-label": `Selecteer ${row.gloss}`,
-                            },
-                          }}
-                        />
-
-                        <RecordingCell
-                          row={row}
-                          column={column.id}
-                          onInfo={setInfo}
-                        />
-                      </Stack>
-                    ) : column.id === "action" && data.canRemove ? (
                       <Stack spacing={0.75} sx={{ alignItems: "flex-start" }}>
-                        <RecordingCell row={row} column={column.id} onInfo={setInfo} />
-                        <RecordingRemoveButton
-                          row={row}
-                          csrfToken={data.csrfToken}
-                          disabled={loading}
-                          onRemoved={onRemove}
-                        />
+                        <Stack
+                          direction="row"
+                          spacing={0.5}
+                          sx={{ alignItems: "flex-start" }}
+                        >
+                          <Checkbox
+                            size="small"
+                            checked={selectedIds.has(row.id)}
+                            disabled={loading}
+                            onChange={() => onToggleSelection(row.id)}
+                            slotProps={{
+                              input: {
+                                "aria-label": `Selecteer ${row.gloss}`,
+                              },
+                            }}
+                          />
+
+                          <RecordingCell
+                            row={row}
+                            column={column.id}
+                            onInfo={setInfo}
+                          />
+                        </Stack>
+                        {data.canRemove && (
+                          <RecordingRemoveButton
+                            row={row}
+                            csrfToken={data.csrfToken}
+                            disabled={loading}
+                            onRemoved={onRemove}
+                          />
+                        )}
                       </Stack>
                     ) : (
                       <RecordingCell

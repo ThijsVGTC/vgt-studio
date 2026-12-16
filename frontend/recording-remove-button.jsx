@@ -3,17 +3,28 @@ import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
 } from "@mui/material";
 
-export function RecordingRemoveButton({ row, csrfToken, disabled, onRemoved }) {
-  const [open, setOpen] = useState(false);
+export function RecordingRemoveButton({
+  row, removeUrl, recordingIds, csrfToken, disabled, onRemoved,
+}) {
+  const [confirmation, setConfirmation] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const isSelection = recordingIds !== undefined;
+  const count = confirmation?.ids?.length ?? recordingIds?.length;
+  const title = isSelection
+    ? `${count} ${count === 1 ? "opname" : "opnames"} uit de lijst verwijderen?`
+    : "Opname uit de lijst verwijderen?";
 
   async function remove() {
     setBusy(true);
     setError("");
 
     try {
-      const response = await fetch(row.removeUrl, {
+      const body = isSelection
+        ? new URLSearchParams({ recording_ids: JSON.stringify(confirmation.ids) })
+        : undefined;
+      const response = await fetch(removeUrl ?? row.removeUrl, {
+        body,
         method: "POST",
         credentials: "same-origin",
         headers: { Accept: "application/json", "X-CSRFToken": csrfToken },
@@ -24,7 +35,7 @@ export function RecordingRemoveButton({ row, csrfToken, disabled, onRemoved }) {
         return;
       }
 
-      setOpen(false);
+      setConfirmation(null);
       onRemoved();
     } catch {
       setError("De wijziging kon niet worden bevestigd. Probeer opnieuw.");
@@ -38,33 +49,38 @@ export function RecordingRemoveButton({ row, csrfToken, disabled, onRemoved }) {
       <Button
         color="error"
         size="small"
-        disabled={disabled}
+        disabled={disabled || (isSelection && recordingIds.length === 0)}
+        aria-label={isSelection ? undefined : `Verwijder opname voor ${row.gloss} uit de lijst`}
         onClick={() => {
           setError("");
-          setOpen(true);
+          setConfirmation({ ids: recordingIds });
         }}
       >
-        Verwijderen
+        {isSelection ? `Selectie verwijderen (${recordingIds.length})` : "Verwijderen"}
       </Button>
       <Dialog
-        open={open}
+        open={Boolean(confirmation)}
         onClose={() => {
-          if (!busy) setOpen(false);
+          if (!busy) setConfirmation(null);
         }}
-        aria-label="Opname uit de lijst verwijderen"
+        aria-label={title}
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Opname uit de lijst verwijderen?</DialogTitle>
+        <DialogTitle>{title}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            De opname voor <strong>{row.gloss}</strong> verdwijnt uit de opnamelijst.
-            De video en de beoordelingsgeschiedenis blijven bewaard.
+            {isSelection ? (
+              "Alleen de aangevinkte opnames verdwijnen uit de lijst."
+            ) : (
+              <>De opname voor <strong>{row.gloss}</strong> verdwijnt uit de opnamelijst.</>
+            )}{" "}
+            Video’s en beoordelingsgeschiedenis blijven bewaard.
           </DialogContentText>
           {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
         </DialogContent>
         <DialogActions>
-          <Button autoFocus onClick={() => setOpen(false)} disabled={busy}>Annuleren</Button>
+          <Button autoFocus onClick={() => setConfirmation(null)} disabled={busy}>Annuleren</Button>
           <Button color="error" variant="contained" onClick={remove} loading={busy}>
             Uit lijst verwijderen
           </Button>

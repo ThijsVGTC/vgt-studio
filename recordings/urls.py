@@ -5,7 +5,7 @@ from .signbank_deletion import delete_signbank_entry
 from .etymology_views import (save_etymology,delete_etymology,vimeo_preview,)
 from .etymology_pair_views import (etymology_pairs,save_etymology_pair_view,delete_etymology_pair_view)
 from .recording_list_views import recording_list_data
-from .recording_removal import remove_from_recording_list
+from .recording_removal import remove_from_recording_list, remove_selected_gloss_recordings
 from .signbank_list_export import signbank_list_export
 from .etymology_list_views import etymology_list, etymology_page
 from .notification_views import (notification_list,notification_mark_read,)
@@ -108,6 +108,8 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="signbank_list"), name="studio_home"),
     path("opnames/", views.recording_list, name="recording_list"),
     path("opnames/data/",recording_list_data,name="recording_list_data",),
+    path("opnames/gebaar/selectie-verwijderen/", remove_selected_gloss_recordings,
+         name="remove_selected_gloss_recordings"),
     path("opnames/<str:kind>/<int:pk>/uit-lijst-verwijderen/", remove_from_recording_list,
          name="remove_from_recording_list"),
     path("opnames/etymologie/<int:recording_id>/planning/",update_etymology_recording_plan,name="etymology_recording_update_plan",),
