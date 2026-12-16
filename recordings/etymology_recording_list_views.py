@@ -34,7 +34,8 @@ def etymology_recording_data(request):
     if tab not in {value for value, label in choices}:
         tab = "UNPLANNED"
 
-    items = EtymologyRecording.objects.select_related(
+    base = EtymologyRecording.objects.filter(removed_from_list=False)
+    items = base.select_related(
         "workflow__signbank_entry",
     )
 
@@ -93,6 +94,7 @@ def etymology_recording_data(request):
                 kwargs={"recording_id": item.pk},
             ),
             "id": item.pk,
+            "removeUrl": reverse("remove_from_recording_list", args=["etymologie", item.pk]),
             "signbankId": entry.signbank_id,
             "gloss": entry.gloss,
             "pairNumber": workflow.pair_number,
@@ -136,7 +138,7 @@ def etymology_recording_data(request):
             for value, label in choices
         ],
         "filteredCount": page.paginator.count,
-        "totalCount": EtymologyRecording.objects.count(),
+        "totalCount": base.count(),
         "page": page.number,
         "pageCount": page.paginator.num_pages,
         "canEdit": can_edit_signbank(request.user),

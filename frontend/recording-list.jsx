@@ -466,6 +466,7 @@ function RecordingListContent({ dataUrl }) {
         onToggleSelection={toggleSelection}
         onToggleVisible={toggleVisible}
         onNavigate={navigate}
+        onRemove={() => setRetry((value) => value + 1)}
       />
 
       <Stack

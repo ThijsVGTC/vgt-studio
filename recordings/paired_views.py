@@ -56,6 +56,7 @@ class PairedWorkflow:
         fields.update(version=job.version + 1, updated_at=timezone.now())
         return self.jobs.filter(pk=job.pk, version=job.version, state=job.state).update(**fields)
 
+    @transaction.atomic
     def plan(self, request):
         data = request.POST
         entry = get_object_or_404(SignbankEntry, signbank_id=int(data["signbank_id"]))
@@ -71,7 +72,14 @@ class PairedWorkflow:
                          if p["pairNumber"] == number), None)
             if not pair or pair["ambiguous"] or pair["revision"] != data.get("revision"):
                 return error("Dit paar is gewijzigd of dubbel. Herlaad de gegevens.", 409)
-            if self.jobs.filter(signbank_id=entry.signbank_id, pair_number=number).exclude(state=State.APPROVED).exists():
+            existing = self.jobs.select_for_update().filter(
+                signbank_id=entry.signbank_id, pair_number=number,
+            ).exclude(state=State.APPROVED).first()
+            if existing:
+                if existing.removed_from_list:
+                    existing.removed_from_list = False
+                    existing.save(update_fields=["removed_from_list"])
+                    return JsonResponse({"id": existing.pk})
                 return error("Dit paar staat al in de opnamelijst.", 409)
             revision = pair["revision"]
             published = pair["published"]

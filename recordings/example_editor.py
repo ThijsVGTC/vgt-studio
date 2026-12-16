@@ -108,7 +108,14 @@ def bulk(request):
                 number = pair["pairNumber"]
                 if (pk, number) not in keys or pair["ambiguous"]:
                     continue
-                if workflow.jobs.filter(signbank_id=pk, pair_number=number).exclude(state=State.APPROVED).exists():
+                existing = workflow.jobs.select_for_update().filter(
+                    signbank_id=pk, pair_number=number,
+                ).exclude(state=State.APPROVED).first()
+                if existing:
+                    if existing.removed_from_list:
+                        existing.removed_from_list = False
+                        existing.save(update_fields=["removed_from_list"])
+                        count += 1
                     continue
                 workflow.jobs.create(kind=workflow.content.key, signbank_id=pk, pair_number=number,
                                      gloss=entry.gloss, created_by=request.user.pk, revision=pair["revision"],

@@ -58,6 +58,7 @@ def start_etymology_series(request):
     with transaction.atomic():
         recordings = (
             EtymologyRecording.objects.select_for_update()
+            .filter(removed_from_list=False)
             .select_related("workflow__signbank_entry").in_bulk(ids)
         )
         if len(recordings) != len(ids):

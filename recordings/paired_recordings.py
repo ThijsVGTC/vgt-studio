@@ -74,7 +74,8 @@ def row(job, pair, conflict):
                 detailUrl=url("signbank_detail", job.signbank_id), filename=filename(job),
                 etymologyUrl=url("signbank_examples") + "?" + urlencode({"q": job.gloss}),
                 planUrl=url("example_plan", job.pk), recordingUrl=url("example_screen", job.pk),
-                version=job.version)
+                version=job.version,
+                removeUrl=url("remove_from_recording_list", "voorbeeldzinnen", job.pk))
 
 
 def tab_data(items, code, choices, page):
@@ -91,7 +92,8 @@ def recordings(request):
     tab = request.GET.get("tab")
     if tab not in LABELS:
         tab = "UNPLANNED"
-    jobs = workflow.jobs.annotate(bucket=Case(
+    base = workflow.jobs.filter(removed_from_list=False)
+    jobs = base.annotate(bucket=Case(
         When(state__in=READY, recording_date=None, then=Value("UNPLANNED")),
         When(state__in=READY, then=Value("PLANNED")),
         When(state=State.CAPTURED, then=Value("CAPTURED")),
@@ -104,7 +106,7 @@ def recordings(request):
     cache = {}
     return JsonResponse(dict(examples=True, rows=[row(j, *source(j, cache)) for j in page],
         matchingItems=list(selected.values("id")[:501]), query=q, tab=tab, tabs=tabs,
-        filteredCount=page.paginator.count, totalCount=workflow.jobs.count(), page=page.number,
+        filteredCount=page.paginator.count, totalCount=base.count(), page=page.number,
         pageCount=page.paginator.num_pages, canEdit=can_edit_signbank(request.user), csrfToken=get_token(request),
         urls=dict(startSeries=url("example_start"), seriesList=url("recording_series_list"))))
 
@@ -207,7 +209,7 @@ def start(request):
             raise ValueError
     except (ValueError, KeyError):
         return fail("Selecteer 1 tot 500 opnames.", 400)
-    jobs = workflow.jobs.select_for_update().filter(pk__in=ids, state__in=READY)
+    jobs = workflow.jobs.select_for_update().filter(pk__in=ids, state__in=READY, removed_from_list=False)
     cache = {}
     if len(jobs) != len(ids) or any(source(j, cache)[1] for j in jobs):
         return fail("Een opname is gewijzigd. Vernieuw de selectie.")

@@ -119,7 +119,7 @@ def add_etymology_recordings(request):
                 },
             )
 
-            _, created = (
+            recording, created = (
                 EtymologyRecording.objects
                 .filter(status__in=["UNPLANNED", "PLANNED", "CAPTURED", "REVIEW"])
                 .get_or_create(
@@ -139,7 +139,11 @@ def add_etymology_recordings(request):
                 workflow.status = EtymologyPairWorkflow.Status.QUEUED
                 workflow.save(update_fields=["status", "updated_at"])
 
-            if created:
+            if recording.removed_from_list:
+                recording.removed_from_list = False
+                recording.save(update_fields=["removed_from_list"])
+                added += 1
+            elif created:
                 added += 1
             else:
                 existing += 1

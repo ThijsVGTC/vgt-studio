@@ -2887,6 +2887,7 @@ def signbank_add_to_recordings(request):
                 item.recording_workflow_status = "TODO"
                 item.review_status = ""
                 item.recording_date = ""
+                item.removed_from_list = False
 
                 item.save(update_fields=[
                     "signbank_entry",
@@ -2894,6 +2895,7 @@ def signbank_add_to_recordings(request):
                     "recording_workflow_status",
                     "review_status",
                     "recording_date",
+                    "removed_from_list",
                 ])
 
                 replanned_count += 1
@@ -3195,6 +3197,7 @@ def start_recording_series(request):
         items = (
             RecordingItem.objects
             .select_for_update()
+            .filter(removed_from_list=False)
             .in_bulk(
                 signbank_ids,
                 field_name="signbank_id",

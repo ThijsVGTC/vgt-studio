@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 from zoneinfo import ZoneInfo
 from .models import RecordingItem, RecordingSeriesItem, SignbankEntry
+from .permissions import can_edit_signbank
 from .recording_list_data import serialize_recording_item
 from .recording_list_state import (
     RECORDING_TABS,
@@ -51,7 +52,7 @@ def recording_list_data(request):
         else "asc"
     )
 
-    base = RecordingItem.objects.all()
+    base = RecordingItem.objects.filter(removed_from_list=False)
     items = base.select_related("signbank_entry")
 
     for key in (
@@ -215,7 +216,7 @@ def recording_list_data(request):
                 item,
                 serialize_signbank_row,
                 today=today,
-            )
+            ) | {"removeUrl": reverse("remove_from_recording_list", args=["gebaar", item.pk])}
             for item in page.object_list
         ],
         "tab": tab,
@@ -253,6 +254,7 @@ def recording_list_data(request):
             "variants": variants,
         },
         "csrfToken": get_token(request),
+        "canRemove": can_edit_signbank(request.user),
         "urls": {
             "list": reverse("recording_list"),
             "bulkUpdate": reverse("bulk_update_recordings"),

@@ -24,6 +24,7 @@ import {
   RecordingCell,
 } from "./recording-list-columns.jsx";
 
+import { RecordingRemoveButton } from "./recording-remove-button.jsx";
 import { SignbankInfoDialog } from "./signbank-info-dialog.jsx";
 
 const storageKey = "vgt-studio-recording-columns-v1";
@@ -49,6 +50,7 @@ export function RecordingListTable({
   onToggleSelection,
   onToggleVisible,
   onNavigate,
+  onRemove,
   loading = false,
 }) {
   const theme = useTheme();
@@ -389,6 +391,16 @@ function pinnedStyle(column, header = false) {
                           row={row}
                           column={column.id}
                           onInfo={setInfo}
+                        />
+                      </Stack>
+                    ) : column.id === "action" && data.canRemove ? (
+                      <Stack spacing={0.75} sx={{ alignItems: "flex-start" }}>
+                        <RecordingCell row={row} column={column.id} onInfo={setInfo} />
+                        <RecordingRemoveButton
+                          row={row}
+                          csrfToken={data.csrfToken}
+                          disabled={loading}
+                          onRemoved={onRemove}
                         />
                       </Stack>
                     ) : (

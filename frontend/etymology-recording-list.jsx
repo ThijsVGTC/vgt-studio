@@ -17,6 +17,7 @@ import { EtymologyPlayer } from "./etymology-pairs.jsx";
 import {
     EtymologyRecordingPlanDialog,
 } from "./etymology-recording-plan-dialog.jsx";
+import { RecordingRemoveButton } from "./recording-remove-button.jsx";
 import { EtymologySeriesControls } from "./etymology-series-controls.jsx";
 
 export function EtymologyRecordingList({ dataUrl, listUrl }) {
@@ -438,6 +439,16 @@ export function EtymologyRecordingList({ dataUrl, listUrl }) {
                                             >
                                                 Planning wijzigen
                                             </Button>
+                                            <RecordingRemoveButton
+                                                row={row}
+                                                csrfToken={data.csrfToken}
+                                                disabled={loading}
+                                                onRemoved={() => {
+                                                    setSeriesSelection(new Set());
+                                                    setPage(1);
+                                                    setRetry((value) => value + 1);
+                                                }}
+                                            />
                                         </Stack>
                                     )}
                                 </TableCell>

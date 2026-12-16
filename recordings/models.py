@@ -254,6 +254,7 @@ class RecordingItem(models.Model):
         ("OVER-AL_VIDEO", "OVER-AL_VIDEO"),
         ("OPNAME_AFGEKEURD", "OPNAME AFGEKEURD"),
     ]
+    removed_from_list = models.BooleanField(default=False)
     signbank_id = models.IntegerField(unique=True)
     signbank_entry = models.ForeignKey(SignbankEntry,on_delete=models.SET_NULL,null=True,blank=True,related_name="recording_items",)
     gloss_id = models.CharField(max_length=255)
@@ -632,6 +633,8 @@ class EtymologyPairWorkflow(models.Model):
         )
 
 class EtymologyRecording(models.Model):
+    removed_from_list = models.BooleanField(default=False)
+
     class Status(models.TextChoices):
         UNPLANNED = "UNPLANNED", "Ongepland"
         PLANNED = "PLANNED", "Gepland"
@@ -945,6 +948,8 @@ class EtymologyVideoAttempt(models.Model):
 
 # Gedeelde werkvoorraad voor video-tekstparen. Signbank blijft de bron na goedkeuring.
 class PairedRecording(models.Model):
+    removed_from_list = models.BooleanField(default=False)
+
     class State(models.TextChoices):
         CAPTURED = "captured", "Opname gemaakt / wacht op upload"
         PLANNED = "planned", "Te filmen"
